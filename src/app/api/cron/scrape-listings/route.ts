@@ -5,6 +5,7 @@ import { scrapeAllCities } from "@/lib/redfin-listings";
 import { isAuthorizedCronRequest } from "@/lib/cron-auth";
 import { citiesSafeToStaleMark } from "@/lib/listing-scrape-policy";
 import { buildListingUpsertRow } from "@/lib/listing-upsert";
+import { fillMissingListingPhotos } from "@/lib/listing-photos";
 import { buildSubscriberDigestHtml, type DigestListing, escapeHtml } from "@/lib/email-templates";
 import {
   PRICE_RANGE_BUCKETS,
@@ -25,6 +26,7 @@ export const maxDuration = 60;
  * Called by Vercel Cron daily at 7am PT (14:00 UTC).
  */
 export async function GET(request: NextRequest) {
+  const startedAt = Date.now();
   // Verify cron secret (Vercel sets this header for cron jobs)
   const authHeader = request.headers.get("authorization");
   if (!isAuthorizedCronRequest(authHeader, process.env.CRON_SECRET)) {
@@ -161,13 +163,11 @@ export async function GET(request: NextRequest) {
 
   log(`Done! New: ${totalNew}, Updated: ${totalUpdated}, Errors: ${totalErrors}`);
 
-  // 5. Fetch photos for new listings (scrape first image from Redfin page)
-  if (totalNew > 0) {
-    try {
-      await fetchPhotosForNewListings(supabase, log);
-    } catch (err) {
-      log(`Photo fetch failed: ${err instanceof Error ? err.message : String(err)}`);
-    }
+  // 5. Resolve photos before either digest, including retries on quiet days.
+  try {
+    await fetchMissingListingPhotos(supabase, log, Math.min(12_000, 45_000 - (Date.now() - startedAt)));
+  } catch (err) {
+    log(`Photo fetch failed: ${err instanceof Error ? err.message : String(err)}`);
   }
 
   // 6. Send daily email with new listings
@@ -203,51 +203,43 @@ export async function GET(request: NextRequest) {
 }
 
 /**
- * Scrape the first listing photo from each new listing's Redfin page.
+ * Prioritize today's listings, then retry active inventory with missing photos.
  */
-async function fetchPhotosForNewListings(
+async function fetchMissingListingPhotos(
   supabase: ReturnType<typeof createAdminClient>,
   log: (msg: string) => void,
+  budgetMs: number,
 ) {
-  const { data: newListings } = await supabase
-    .from("redfin_listings")
-    .select("id, redfin_url")
-    .eq("is_new", true)
-    .is("image_url", null);
-
-  if (!newListings?.length) return;
-  log(`Fetching photos for ${newListings.length} new listings...`);
-
-  let fetched = 0;
-  for (const listing of newListings) {
-    try {
-      const resp = await fetch(listing.redfin_url, {
-        headers: {
-          "User-Agent":
-            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
-          Referer: "https://www.redfin.com/",
-        },
-        signal: AbortSignal.timeout(5000),
-      });
-      const html = await resp.text();
-      const match = html.match(
-        /ssl\.cdn-redfin\.com\/photo\/[^"]*?(?:bigphoto|mbpaddedwide)[^"]*?\.(?:jpg|webp)/,
-      );
-      if (match) {
-        const imageUrl = `https://${match[0]}`;
-        await supabase
-          .from("redfin_listings")
-          .update({ image_url: imageUrl })
-          .eq("id", listing.id);
-        fetched++;
-      }
-    } catch {
-      // Skip failures — photo is optional
-    }
-    // Small delay to avoid rate limiting
-    await new Promise((r) => setTimeout(r, 300));
+  if (budgetMs <= 0) {
+    log("Photo retry deferred to preserve time for email delivery");
+    return;
   }
-  log(`Fetched ${fetched}/${newListings.length} listing photos`);
+  const startedAt = Date.now();
+  const { data: listings, error } = await supabase
+    .from("redfin_listings")
+    .select("id, redfin_url, mls_number")
+    .eq("status", "active")
+    .is("image_url", null)
+    .order("is_new", { ascending: false })
+    .order("first_seen_at", { ascending: false })
+    .abortSignal(AbortSignal.timeout(Math.min(3_000, budgetMs)));
+
+  if (error) throw new Error("Missing-photo lookup failed: " + error.message);
+  if (!listings?.length) return;
+
+  await fillMissingListingPhotos(listings, {
+    log,
+    budgetMs: Math.max(0, budgetMs - (Date.now() - startedAt)),
+    save: async (listing, imageUrl, signal) => {
+      const { error: saveError } = await supabase
+        .from("redfin_listings")
+        .update({ image_url: imageUrl })
+        .eq("id", listing.id)
+        .is("image_url", null)
+        .abortSignal(signal);
+      if (saveError) throw new Error(saveError.message);
+    },
+  });
 }
 
 /**
