@@ -7,8 +7,9 @@ import ScrollReveal from "@/components/ScrollReveal";
 
 export default function ListingsPage() {
   const listings = getListings();
-  const activeListings = listings.filter((l) => l.status === "active");
-  const pendingListings = listings.filter((l) => l.status === "pending");
+  const marketListings = listings.filter(
+    (l) => l.status === "active" || l.status === "contingent" || l.status === "pending"
+  );
   const soldListings = listings.filter((l) => l.status === "sold");
 
   return (
@@ -35,7 +36,7 @@ export default function ListingsPage() {
 
       <div className="max-w-7xl mx-auto px-6 lg:px-8 py-20">
         {/* Active Listings Section */}
-        {activeListings.length > 0 && (
+        {marketListings.length > 0 && (
           <section className="mb-24">
             <ScrollReveal>
               <div className="flex items-center gap-4 mb-12">
@@ -49,7 +50,7 @@ export default function ListingsPage() {
             </ScrollReveal>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {activeListings.map((listing, index) => (
+              {marketListings.map((listing, index) => (
                 <ScrollReveal key={listing.id} delay={index * 100}>
                   <Link
                     href={`/listings/${listing.id}`}
@@ -83,7 +84,13 @@ export default function ListingsPage() {
                       {/* Status Badge */}
                       <div className="absolute top-4 left-4">
                         <span className="px-4 py-2 bg-[#d4a012] text-white text-xs uppercase tracking-[0.15em]">
-                          {listing.price > 0 || listing.mlsLink ? "For Sale" : "Coming Soon"}
+                          {listing.status === "contingent"
+                            ? "Contingent"
+                            : listing.status === "pending"
+                              ? "Pending"
+                              : listing.price > 0 || listing.mlsLink
+                                ? "For Sale"
+                                : "Coming Soon"}
                         </span>
                       </div>
                     </div>
@@ -126,7 +133,7 @@ export default function ListingsPage() {
           </ScrollReveal>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {[...pendingListings, ...soldListings].map((listing, index) => (
+            {soldListings.map((listing, index) => (
               <ScrollReveal key={listing.id} delay={(index % 3) * 100}>
                 <Link
                   href={`/listings/${listing.id}`}
@@ -152,8 +159,8 @@ export default function ListingsPage() {
 
                     {/* Status Badge */}
                     <div className="absolute top-4 left-4">
-                      <span className={`px-4 py-2 text-white text-xs uppercase tracking-[0.15em] ${listing.status === "pending" ? "bg-[#d4a012]" : "bg-neutral-900"}`}>
-                        {listing.status === "pending" ? "Pending" : "Sold"}
+                      <span className="px-4 py-2 text-white text-xs uppercase tracking-[0.15em] bg-neutral-900">
+                        Sold
                       </span>
                     </div>
 

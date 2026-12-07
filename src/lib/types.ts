@@ -6,7 +6,7 @@ export interface Listing {
   bedrooms: number;
   bathrooms: number;
   sqft: number;
-  status: "active" | "sold" | "pending";
+  status: "active" | "contingent" | "sold" | "pending";
   images: string[];
   description: string;
   yearBuilt?: number;
@@ -14,6 +14,7 @@ export interface Listing {
   propertyType?: string;
   mlsLink?: string;
   mlsNumber?: string;
+  brokerage?: string;
   videoLink?: string;
   zillowLink?: string;
   hoaFees?: number;

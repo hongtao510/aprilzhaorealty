@@ -93,8 +93,10 @@ export default function Home() {
   const listingsWithImages = allListings.filter((listing) => listing.images.length > 0);
   const carouselListings = listingsWithImages.slice(0, 8); // Show up to 8 listings in carousel
   const carouselCount = carouselListings.length;
-  const activeListings = allListings.filter((l) => l.status === "active");
-  const recentListings = allListings.filter((l) => l.status === "sold" || l.status === "pending").slice(0, 9);
+  const activeListings = allListings.filter(
+    (l) => l.status === "active" || l.status === "contingent" || l.status === "pending"
+  );
+  const recentListings = allListings.filter((l) => l.status === "sold").slice(0, 9);
 
   const [currentSlide, setCurrentSlide] = useState(0);
 
@@ -182,7 +184,15 @@ export default function Home() {
           <div className="max-w-7xl mx-auto px-6 lg:px-8 py-6 flex justify-between items-end">
             {/* Current property info */}
             <div>
-              <p className="text-[#d4a012] text-xs uppercase tracking-[0.2em] mb-2">{carouselListings[currentSlide]?.status === "active" ? "For Sale" : carouselListings[currentSlide]?.status === "pending" ? "Pending" : "Recently Sold"}</p>
+              <p className="text-[#d4a012] text-xs uppercase tracking-[0.2em] mb-2">
+                {carouselListings[currentSlide]?.status === "active"
+                  ? "For Sale"
+                  : carouselListings[currentSlide]?.status === "contingent"
+                    ? "Contingent"
+                    : carouselListings[currentSlide]?.status === "pending"
+                      ? "Pending"
+                      : "Recently Sold"}
+              </p>
               <p className="text-white text-base md:text-lg font-medium">{carouselListings[currentSlide]?.address}</p>
               <p className="text-white/70 text-sm">{carouselListings[currentSlide]?.city}</p>
             </div>
@@ -273,7 +283,13 @@ export default function Home() {
 
                       <div className="absolute top-4 left-4">
                         <span className="px-4 py-2 bg-[#d4a012] text-white text-xs uppercase tracking-[0.15em]">
-                          {listing.price > 0 || listing.mlsLink ? "For Sale" : "Coming Soon"}
+                          {listing.status === "contingent"
+                            ? "Contingent"
+                            : listing.status === "pending"
+                              ? "Pending"
+                              : listing.price > 0 || listing.mlsLink
+                                ? "For Sale"
+                                : "Coming Soon"}
                         </span>
                       </div>
 
@@ -357,8 +373,8 @@ export default function Home() {
 
                     {/* Status Badge */}
                     <div className="absolute top-4 left-4">
-                      <span className={`px-4 py-2 text-white text-xs uppercase tracking-[0.15em] ${listing.status === "pending" ? "bg-[#d4a012]" : "bg-neutral-900"}`}>
-                        {listing.status === "pending" ? "Pending" : "Sold"}
+                      <span className="px-4 py-2 text-white text-xs uppercase tracking-[0.15em] bg-neutral-900">
+                        Sold
                       </span>
                     </div>
                   </div>

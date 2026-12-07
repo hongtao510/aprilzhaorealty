@@ -21,7 +21,7 @@ export async function generateMetadata({
   if (!listing) return {};
   return pageMetadata({
     title: listing.address,
-    description: `${listing.status === "active" ? "View" : "Explore"} ${listing.address} in ${listing.city}: ${listing.bedrooms} beds, ${listing.bathrooms} baths, ${listing.sqft.toLocaleString()} sq ft.`,
+    description: `${listing.status === "sold" ? "Explore" : "View"} ${listing.address} in ${listing.city}: ${listing.bedrooms} beds, ${listing.bathrooms} baths, ${listing.sqft.toLocaleString()} sq ft.`,
     path: `/listings/${listing.id}`,
     image: listing.images[0],
   });
@@ -74,6 +74,11 @@ export default async function ListingPage({
               <span className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#f59e0b] text-[#166534] font-bold text-sm rounded-xl shadow-lg">
                 <span className="w-2 h-2 bg-[#166534] rounded-full animate-pulse" />
                 FOR SALE
+              </span>
+            ) : listing.status === "contingent" ? (
+              <span className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#d4a012] text-white font-bold text-sm rounded-xl shadow-lg">
+                <span className="w-2 h-2 bg-white rounded-full" />
+                CONTINGENT
               </span>
             ) : listing.status === "pending" ? (
               <span className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#d4a012] text-white font-bold text-sm rounded-xl shadow-lg">
@@ -132,7 +137,7 @@ export default async function ListingPage({
               </div>
 
               {/* Property Stats Cards */}
-              <div className="flex gap-4 md:gap-6">
+              <div className="flex flex-wrap gap-4 md:gap-6">
                 <div className="text-center px-5 py-3 bg-zinc-50 rounded-xl">
                   <p className="text-2xl font-bold text-zinc-900">{listing.bedrooms}</p>
                   <p className="text-xs text-zinc-500 uppercase tracking-wide mt-1">Beds</p>
@@ -320,7 +325,7 @@ export default async function ListingPage({
                   <div>
                     <p className="font-bold text-lg text-zinc-900">April Zhao</p>
                     <p className="text-xs text-[#d4a012] tracking-wide mb-1">Expertise. Ethics. Excellence.</p>
-                    <p className="text-xs text-neutral-500">BQ Realty</p>
+                    <p className="text-xs text-neutral-500">{listing.brokerage ?? "BQ Realty"}</p>
                   </div>
                 </div>
                 <p className="text-sm text-zinc-600 mb-6 leading-relaxed text-center">
@@ -373,7 +378,7 @@ export default async function ListingPage({
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                     </svg>
-                    View on Redfin
+                    View MLS Listing
                   </a>
                 )}
                 {listing.zillowLink && (
