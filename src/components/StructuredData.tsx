@@ -1,4 +1,5 @@
 import { Listing } from "@/lib/types";
+import { brokerage } from "@/lib/brokerage";
 
 // Site-wide structured data for the real estate agent
 export function AgentStructuredData() {
@@ -10,7 +11,7 @@ export function AgentStructuredData() {
         "@id": "https://aprilzhaohome.com/#agent",
         name: "April Zhao",
         url: "https://aprilzhaohome.com",
-        logo: "https://aprilzhaohome.com/bq-realty-logo.png",
+        logo: `https://aprilzhaohome.com${brokerage.logo}`,
         description:
           "Your trusted real estate partner in the San Francisco Bay Area. Expert guidance for buying and selling homes in San Jose, San Mateo, Belmont, Redwood City, and surrounding areas.",
         email: "aprilcasf@gmail.com",
@@ -114,9 +115,7 @@ export function AgentStructuredData() {
         ],
         address: {
           "@type": "PostalAddress",
-          addressLocality: "San Jose",
-          addressRegion: "CA",
-          addressCountry: "US",
+          ...brokerage.address,
         },
         priceRange: "$1M - $4M+",
         aggregateRating: {
@@ -146,7 +145,10 @@ export function AgentStructuredData() {
         ],
         memberOf: {
           "@type": "Organization",
-          name: "BQ Realty",
+          name: brokerage.name,
+          legalName: brokerage.legalName,
+          url: brokerage.website,
+          identifier: brokerage.licenseNumber,
         },
         knowsAbout: [
           "Bay Area Real Estate",
@@ -181,7 +183,7 @@ export function AgentStructuredData() {
         url: "https://aprilzhaohome.com",
         logo: {
           "@type": "ImageObject",
-          url: "https://aprilzhaohome.com/bq-realty-logo.png",
+          url: `https://aprilzhaohome.com${brokerage.logo}`,
         },
         contactPoint: {
           "@type": "ContactPoint",

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import ScrollReveal from "@/components/ScrollReveal";
+import BrokerageInfo from "@/components/BrokerageInfo";
 
 export default function AboutPage() {
   return (
@@ -50,13 +50,7 @@ export default function AboutPage() {
                 </p>
 
                 <div className="mb-10">
-                  <Image
-                    src="/bq-realty-logo.png"
-                    alt="BQ Realty"
-                    width={140}
-                    height={33}
-                    className="object-contain"
-                  />
+                  <BrokerageInfo />
                 </div>
 
                 <Link

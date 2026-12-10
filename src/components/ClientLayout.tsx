@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthProvider";
+import BrokerageInfo from "@/components/BrokerageInfo";
 
 export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -288,15 +288,8 @@ export function Footer() {
             <p className="text-neutral-500 text-sm leading-relaxed max-w-md mb-8">
               Helping families find their perfect home with personalized service, deep local expertise, and a commitment to excellence.
             </p>
-            <div className="flex items-end gap-4 mb-8">
-              <Image
-                src="/bq-realty-logo.png"
-                alt="BQ Realty"
-                width={120}
-                height={28}
-                className="object-contain"
-              />
-              <span className="text-neutral-500 text-sm pb-1">CalBRE# 01929787</span>
+            <div className="mb-8">
+              <BrokerageInfo />
             </div>
 
           </div>

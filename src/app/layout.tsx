@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { AgentStructuredData } from "@/components/StructuredData";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { AuthProvider } from "@/components/auth/AuthProvider";
+import { brokerage } from "@/lib/brokerage";
 import "./globals.css";
 
 const inter = Inter({
@@ -36,7 +37,7 @@ export const metadata: Metadata = {
     "buy home Bay Area",
     "sell home Bay Area",
     "April Zhao realtor",
-    "BQ Realty",
+    brokerage.name,
   ],
   authors: [{ name: "April Zhao" }],
   creator: "April Zhao Realty",

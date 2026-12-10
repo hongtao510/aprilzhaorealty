@@ -4,6 +4,7 @@ import Image from "next/image";
 import type { Metadata } from "next";
 import { getListing, getListings, formatPrice } from "@/lib/data";
 import { pageMetadata } from "@/lib/site-metadata";
+import { brokerage } from "@/lib/brokerage";
 
 export function generateStaticParams() {
   return getListings().map((listing) => ({
@@ -325,7 +326,7 @@ export default async function ListingPage({
                   <div>
                     <p className="font-bold text-lg text-zinc-900">April Zhao</p>
                     <p className="text-xs text-[#d4a012] tracking-wide mb-1">Expertise. Ethics. Excellence.</p>
-                    <p className="text-xs text-neutral-500">{listing.brokerage ?? "BQ Realty"}</p>
+                    <p className="text-xs text-neutral-500">{brokerage.name}</p>
                   </div>
                 </div>
                 <p className="text-sm text-zinc-600 mb-6 leading-relaxed text-center">
