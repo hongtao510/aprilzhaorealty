@@ -1,16 +1,15 @@
+import SiteDocument, { siteMetadata } from "@/components/SiteDocument";
 import { Header, Footer, ScrollToTop } from "@/components/ClientLayout";
 
-export default function PublicLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export const metadata = siteMetadata;
+
+export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
-    <>
+    <SiteDocument>
       <Header />
       <main className="flex-1 pt-20">{children}</main>
       <Footer />
       <ScrollToTop />
-    </>
+    </SiteDocument>
   );
 }

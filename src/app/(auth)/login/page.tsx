@@ -2,11 +2,13 @@
 
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
+import LanguageSwitch from "@/components/LanguageSwitch";
+import Link, { useLanguage } from "@/components/LocalLink";
 import { createClient } from "@/lib/supabase/client";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 
 function LoginForm() {
+  const { zh, t } = useLanguage();
   const searchParams = useSearchParams();
   const redirect = searchParams.get("redirect");
   // Pre-fill from ?email= if signup routed us here (e.g., "email already registered")
@@ -31,7 +33,7 @@ function LoginForm() {
     });
 
     if (authError) {
-      setError("Invalid email or password.");
+      setError(t("Invalid email or password.", "邮箱或密码不正确。"));
       setLoading(false);
       return;
     }
@@ -83,7 +85,7 @@ function LoginForm() {
 
     if (resetError) {
       console.error("[login] resetPasswordForEmail error:", resetError);
-      setError(`Failed to send reset email: ${resetError.message}`);
+      setError(zh ? "重置邮件发送失败，请稍后重试。" : `Failed to send reset email: ${resetError.message}`);
     } else {
       setResetSent(true);
     }
@@ -94,15 +96,16 @@ function LoginForm() {
     <div className="min-h-screen bg-white flex flex-col">
       {/* Header bar */}
       <div className="border-b border-neutral-100 bg-white/98 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 h-20 flex items-center">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
           <Link href="/" className="flex flex-col group">
-            <div className="font-serif text-2xl font-normal tracking-wide text-neutral-900">
+            <div className="font-serif text-2xl font-normal text-neutral-900">
               <span className="text-[#d4a012]">April</span> Zhao
             </div>
-            <span className="text-[10px] text-[#d4a012] tracking-[0.15em] uppercase">
-              Expertise. Ethics. Excellence.
+            <span className="text-[10px] text-[#805d0d] uppercase">
+              {t("Expertise. Ethics. Excellence.", "专业 · 诚信 · 卓越")}
             </span>
           </Link>
+          <LanguageSwitch />
         </div>
       </div>
 
@@ -110,17 +113,17 @@ function LoginForm() {
       <div className="flex-1 flex items-center justify-center px-6 py-20">
         <div className="w-full max-w-md">
           <div className="text-center mb-12">
-            <p className="text-[#d4a012] text-xs uppercase tracking-[0.3em] mb-4">
-              Client Portal
+            <p className="text-[#d4a012] text-xs uppercase mb-4">
+              {t("Client Portal", "客户中心")}
             </p>
             <h1 className="font-serif text-4xl text-neutral-900 mb-4">
-              {showReset ? "Reset Password" : "Welcome Back"}
+              {showReset ? t("Reset Password", "重置密码") : t("Welcome Back", "欢迎回来")}
             </h1>
             <div className="w-16 h-0.5 bg-[#d4a012] mx-auto mb-6" />
             <p className="text-neutral-500 text-sm">
               {showReset
-                ? "Enter your email to receive a password reset link."
-                : "Sign in to access your materials and messages."}
+                ? t("Enter your email to receive a password reset link.", "请输入邮箱以接收密码重置链接。")
+                : t("Sign in to access your materials and messages.", "登录后查看您的资料和消息。")}
             </p>
           </div>
 
@@ -149,20 +152,19 @@ function LoginForm() {
                   </svg>
                 </div>
                 <h2 className="font-serif text-2xl text-neutral-900 mb-3">
-                  Check Your Email
+                  {t("Check Your Email", "请查收邮件")}
                 </h2>
                 <p className="text-neutral-500 text-sm mb-6">
-                  If an account exists for {email}, you&apos;ll receive a
-                  password reset link shortly.
+                  {zh ? `如果 ${email} 已注册，您将很快收到密码重置链接。` : `If an account exists for ${email}, you'll receive a password reset link shortly.`}
                 </p>
                 <button
                   onClick={() => {
                     setShowReset(false);
                     setResetSent(false);
                   }}
-                  className="text-[#d4a012] text-sm uppercase tracking-wider hover:text-[#b8890f] transition-colors"
+                  className="text-[#d4a012] text-sm uppercase hover:text-[#b8890f] transition-colors"
                 >
-                  Back to Sign In
+                  {t("Back to Sign In", "返回登录")}
                 </button>
               </div>
             ) : showReset ? (
@@ -170,9 +172,9 @@ function LoginForm() {
                 <div>
                   <label
                     htmlFor="reset-email"
-                    className="block text-xs uppercase tracking-wider text-neutral-500 mb-3"
+                    className="block text-xs uppercase text-neutral-500 mb-3"
                   >
-                    Email <span className="text-[#d4a012]">*</span>
+                    {t("Email", "电子邮箱")} <span className="text-[#d4a012]">*</span>
                   </label>
                   <input
                     type="email"
@@ -189,9 +191,9 @@ function LoginForm() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full px-12 py-4 bg-[#d4a012] text-white text-xs font-medium uppercase tracking-[0.15em] hover:bg-[#b8890f] transition-all duration-300 disabled:opacity-50"
+                    className="w-full px-12 py-4 bg-[#d4a012] text-white text-xs font-medium uppercase hover:bg-[#b8890f] transition-all duration-300 disabled:opacity-50"
                   >
-                    {loading ? "Sending..." : "Send Reset Link"}
+                    {loading ? t("Sending...", "发送中…") : t("Send Reset Link", "发送重置链接")}
                   </button>
                 </div>
 
@@ -201,7 +203,7 @@ function LoginForm() {
                     onClick={() => setShowReset(false)}
                     className="text-neutral-500 text-sm hover:text-neutral-900 transition-colors"
                   >
-                    Back to Sign In
+                    {t("Back to Sign In", "返回登录")}
                   </button>
                 </div>
               </form>
@@ -210,9 +212,9 @@ function LoginForm() {
                 <div>
                   <label
                     htmlFor="email"
-                    className="block text-xs uppercase tracking-wider text-neutral-500 mb-3"
+                    className="block text-xs uppercase text-neutral-500 mb-3"
                   >
-                    Email <span className="text-[#d4a012]">*</span>
+                    {t("Email", "电子邮箱")} <span className="text-[#d4a012]">*</span>
                   </label>
                   <input
                     type="email"
@@ -228,9 +230,9 @@ function LoginForm() {
                 <div>
                   <label
                     htmlFor="password"
-                    className="block text-xs uppercase tracking-wider text-neutral-500 mb-3"
+                    className="block text-xs uppercase text-neutral-500 mb-3"
                   >
-                    Password <span className="text-[#d4a012]">*</span>
+                    {t("Password", "密码")} <span className="text-[#d4a012]">*</span>
                   </label>
                   <input
                     type="password"
@@ -238,7 +240,7 @@ function LoginForm() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="w-full px-0 py-3 bg-transparent border-0 border-b-2 border-neutral-200 text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-[#d4a012] transition-colors"
-                    placeholder="Enter your password"
+                    placeholder={t("Enter your password", "请输入密码")}
                     required
                   />
                 </div>
@@ -249,7 +251,7 @@ function LoginForm() {
                     onClick={() => setShowReset(true)}
                     className="text-neutral-500 text-sm hover:text-[#d4a012] transition-colors"
                   >
-                    Forgot Password?
+                    {t("Forgot Password?", "忘记密码？")}
                   </button>
                 </div>
 
@@ -257,9 +259,9 @@ function LoginForm() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full px-12 py-4 bg-[#d4a012] text-white text-xs font-medium uppercase tracking-[0.15em] hover:bg-[#b8890f] transition-all duration-300 disabled:opacity-50"
+                    className="w-full px-12 py-4 bg-[#d4a012] text-white text-xs font-medium uppercase hover:bg-[#b8890f] transition-all duration-300 disabled:opacity-50"
                   >
-                    {loading ? "Signing In..." : "Sign In"}
+                    {loading ? t("Signing In...", "登录中…") : t("Sign In", "登录")}
                   </button>
                 </div>
               </form>
@@ -267,9 +269,9 @@ function LoginForm() {
 
             {!showReset && !resetSent && (
               <p className="text-sm text-neutral-500 text-center mt-8">
-                New here?{" "}
+                {t("New here? ", "还没有账户？")}
                 <Link href="/signup" className="text-[#d4a012] hover:text-[#b8890f] transition-colors">
-                  Create an account
+                  {t("Create an account", "创建账户")}
                 </Link>
               </p>
             )}
@@ -278,9 +280,9 @@ function LoginForm() {
           <div className="text-center mt-8">
             <Link
               href="/"
-              className="text-neutral-400 text-sm hover:text-neutral-900 transition-colors uppercase tracking-wider"
+              className="text-neutral-400 text-sm hover:text-neutral-900 transition-colors uppercase"
             >
-              &larr; Back to Website
+              &larr; {t("Back to Website", "返回网站")}
             </Link>
           </div>
         </div>
@@ -290,11 +292,12 @@ function LoginForm() {
 }
 
 export default function LoginPage() {
+  const { t } = useLanguage();
   return (
     <Suspense
       fallback={
         <div className="min-h-screen flex items-center justify-center">
-          <p className="text-neutral-400 text-sm uppercase tracking-wider">Loading...</p>
+          <p className="text-neutral-400 text-sm uppercase">{t("Loading...", "加载中…")}</p>
         </div>
       }
     >

@@ -43,6 +43,15 @@ body {
   font-family: var(--font-playfair), Georgia, 'Times New Roman', serif;
 }
 
+html[lang="zh-Hans"] .uppercase {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+html[lang="zh-Hans"] .font-serif {
+  font-family: var(--font-playfair), "Songti SC", "Noto Serif CJK SC", serif;
+}
+
 /* Improved selection color */
 ::selection {
   background: var(--gold);

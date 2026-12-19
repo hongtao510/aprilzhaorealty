@@ -5,7 +5,7 @@ import { AgentStructuredData } from "@/components/StructuredData";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { brokerage } from "@/lib/brokerage";
-import "./globals.css";
+import "@/app/globals.css";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -17,7 +17,7 @@ const playfair = Playfair_Display({
   variable: "--font-playfair",
 });
 
-export const metadata: Metadata = {
+export const siteMetadata: Metadata = {
   metadataBase: new URL("https://aprilzhaohome.com"),
   title: {
     default: "April Zhao | Bay Area Real Estate Agent",
@@ -89,25 +89,25 @@ export const metadata: Metadata = {
   },
   alternates: {
     canonical: "https://aprilzhaohome.com",
+    languages: { en: "/", "zh-Hans": "/zh", "x-default": "/" },
   },
 };
 
-export default function RootLayout({
+export default function SiteDocument({
+  zh = false,
   children,
 }: Readonly<{
   children: React.ReactNode;
+  zh?: boolean;
 }>) {
   return (
-    <html lang="en">
-      <head>
-        <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-        <meta name="theme-color" content="#d4a012" />
-        <AgentStructuredData />
-        <GoogleAnalytics />
-      </head>
+    <html lang={zh ? "zh-Hans" : "en"}>
       <body
         className={`${inter.variable} ${playfair.variable} font-sans antialiased min-h-screen flex flex-col bg-white`}
       >
+        <meta name="theme-color" content="#d4a012" />
+        <AgentStructuredData />
+        <GoogleAnalytics />
         <AuthProvider>{children}</AuthProvider>
         <Analytics />
       </body>

@@ -1,10 +1,12 @@
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/LocalLink";
+import { translator, statusLabel, roleLabel, saleDate } from "@/lib/language";
 import { ArrowUpRight } from "lucide-react";
 import { formatPrice } from "@/lib/data";
 import type { Listing } from "@/lib/types";
 
-export default function PropertyGrid({ listings }: { listings: Listing[] }) {
+export default function PropertyGrid({ listings, zh }: { listings: Listing[]; zh: boolean }) {
+  const t = translator(zh);
   return (
     <ul className="grid gap-x-7 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
       {listings.map((home) => (
@@ -21,7 +23,7 @@ export default function PropertyGrid({ listings }: { listings: Listing[] }) {
                 />
               )}
               <span className="absolute top-4 left-4 bg-white px-3 py-1.5 text-xs font-medium uppercase">
-                {home.status === "active" ? "For sale" : home.status}
+                {statusLabel(home.status, zh)}
               </span>
             </div>
             <div className="mt-5 flex items-center justify-between gap-2">
@@ -31,11 +33,11 @@ export default function PropertyGrid({ listings }: { listings: Listing[] }) {
             <h3 className="mt-3 text-lg font-medium">{home.address}</h3>
             <p className="text-sm text-neutral-600">{home.city}</p>
             <p className="my-4 text-sm">
-              {home.bedrooms} beds &middot; {home.bathrooms} baths &middot; {home.sqft.toLocaleString("en-US")} sq ft
+              {home.bedrooms} {t("beds", "卧")} &middot; {home.bathrooms} {t("baths", "卫")} &middot; {home.sqft.toLocaleString("en-US")} {t("sq ft", "平方英尺")}
             </p>
             <div className="flex flex-wrap justify-between gap-2 border-t border-neutral-200 pt-3 text-sm text-neutral-600">
-              {home.soldDate && <span>{home.soldDate}</span>}
-              {home.represented && <span className="text-[#745415]">{home.represented} represented</span>}
+              {home.soldDate && <span>{saleDate(home.soldDate, zh)}</span>}
+              {home.represented && <span className="text-[#745415]">{roleLabel(home.represented, zh)}</span>}
             </div>
           </Link>
         </li>

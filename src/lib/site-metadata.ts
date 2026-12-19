@@ -1,3 +1,4 @@
+import { localPath } from "./language";
 import type { Metadata } from "next";
 
 export const SITE_ORIGIN = "https://aprilzhaohome.com";
@@ -7,21 +8,26 @@ export function pageMetadata({
   title,
   description,
   path,
+  zh = false,
   image = DEFAULT_SHARE_IMAGE,
 }: {
   title: string;
   description: string;
   path: string;
+  zh?: boolean;
   image?: string;
 }): Metadata {
-  const canonical = new URL(path, SITE_ORIGIN).toString();
+  const canonical = new URL(localPath(path, zh), SITE_ORIGIN).toString();
   return {
     title,
     description,
-    alternates: { canonical },
+    alternates: {
+      canonical,
+      languages: { en: path, "zh-Hans": localPath(path, true), "x-default": path },
+    },
     openGraph: {
       type: "website",
-      locale: "en_US",
+      locale: zh ? "zh_CN" : "en_US",
       siteName: "April Zhao Realty",
       title: `${title} | April Zhao Realty`,
       description,

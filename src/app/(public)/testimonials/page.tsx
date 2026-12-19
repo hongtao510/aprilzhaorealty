@@ -1,5 +1,5 @@
-import ContactForm from "@/components/ContactForm";
+import FeedbackPage from "@/components/public/Feedback";
 
-export default function FeedbackPage() {
-  return <ContactForm intent="feedback" />;
+export default function Page() {
+  return <FeedbackPage />;
 }

@@ -4,7 +4,8 @@ import { join } from "node:path";
 
 const externalBaseUrl = process.env.SMOKE_BASE_URL;
 const baseUrl = externalBaseUrl || "http://127.0.0.1:51234";
-const routes = ["/", "/listings", "/about", "/contact", "/testimonials", "/privacy"];
+const publicRoutes = ["/", "/listings", "/about", "/contact", "/testimonials", "/privacy"];
+const routes = publicRoutes.flatMap((path) => [path, path === "/" ? "/zh" : "/zh" + path]);
 let server;
 
 async function waitForServer() {
@@ -56,8 +57,24 @@ try {
     if (canonical !== expectedCanonical) {
       throw new Error(`${route} has unexpected canonical URL: ${canonical}`);
     }
+    const lang = route.startsWith("/zh") ? "zh-Hans" : "en";
+    if ((await page.locator("html").getAttribute("lang")) !== lang) {
+      throw new Error(`${route} has the wrong language`);
+    }
     await page.waitForTimeout(100);
   }
+
+  await page.goto(`${baseUrl}/listings?city=Belmont&year=2026`);
+  await page.getByRole("link", { name: "中文", exact: true }).click();
+  await page.waitForURL("**/zh/listings?city=Belmont&year=2026");
+  await page.getByRole("heading", { name: "Belmont 房源与成交" }).waitFor();
+  const listing = page.locator('main a[href^="/zh/listings/"]').first();
+  const detailPath = await listing.getAttribute("href");
+  await listing.click();
+  await page.getByRole("heading", { name: "房源简介" }).waitFor();
+  await page.getByRole("link", { name: "English", exact: true }).click();
+  await page.waitForURL("**" + detailPath.slice(3));
+  await page.getByRole("heading", { name: "About This Property" }).waitFor();
 
   await page.goto(`${baseUrl}/listings`, { waitUntil: "domcontentloaded" });
   const brokenImages = await page.locator("img").evaluateAll((images) =>

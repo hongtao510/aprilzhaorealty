@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import LanguageSwitch from "@/components/LanguageSwitch";
+import Link, { useLanguage } from "@/components/LocalLink";
 import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 
 export default function ResetPasswordPage() {
+  const { zh, t } = useLanguage();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -77,7 +79,7 @@ export default function ResetPasswordPage() {
           console.error("[reset-password] exchange failed:", exchangeErr);
           if (mounted) {
             setError(
-              `Could not validate the reset link: ${exchangeErr.message}. The link may be expired — request a new one.`
+              zh ? "无法验证重置链接，请重新申请。" : `Could not validate the reset link: ${exchangeErr.message}. The link may be expired — request a new one.`
             );
           }
           return;
@@ -98,7 +100,7 @@ export default function ResetPasswordPage() {
       const timeout = setTimeout(() => {
         if (mounted && !recoveryReady) {
           setInfo(
-            "Still waiting for the recovery session... If this stays up, the link may be expired or for a different environment. Request a new reset email."
+            t("Still waiting for the recovery session... If this stays up, the link may be expired or for a different environment. Request a new reset email.", "仍在等待验证。如长时间没有响应，链接可能已过期，请重新申请重置邮件。")
           );
         }
       }, 4000);
@@ -117,17 +119,17 @@ export default function ResetPasswordPage() {
     setError(null);
     setInfo(null);
     if (password.length < 8) {
-      setError("Password must be at least 8 characters.");
+      setError(t("Password must be at least 8 characters.", "密码至少需要 8 个字符。"));
       return;
     }
     if (password !== confirm) {
-      setError("Passwords don't match.");
+      setError(t("Passwords don't match.", "两次输入的密码不一致。"));
       return;
     }
 
     if (!accessToken) {
       setError(
-        "No active recovery session. The link may be expired — request a new reset email."
+        t("No active recovery session. The link may be expired — request a new reset email.", "重置链接可能已过期，请重新申请重置邮件。")
       );
       return;
     }
@@ -161,7 +163,7 @@ export default function ResetPasswordPage() {
           body?.error_description ||
           body?.message ||
           `HTTP ${res.status}`;
-        setError(`Could not update password: ${msg}`);
+        setError(zh ? "无法更新密码，请稍后重试。" : `Could not update password: ${msg}`);
         setLoading(false);
         return;
       }
@@ -177,7 +179,7 @@ export default function ResetPasswordPage() {
           : String(err);
       console.error("[reset-password] fetch threw:", err);
       setError(
-        `Password update failed: ${msg}. Try again, or refresh and request a new reset email.`
+        zh ? "更新密码失败，请重试或申请新的重置邮件。" : `Password update failed: ${msg}. Try again, or refresh and request a new reset email.`
       );
       setLoading(false);
     }
@@ -186,30 +188,31 @@ export default function ResetPasswordPage() {
   return (
     <div className="min-h-screen bg-white flex flex-col">
       <div className="border-b border-neutral-100 bg-white/98 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 h-20 flex items-center">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
           <Link href="/" className="flex flex-col group">
-            <div className="font-serif text-2xl font-normal tracking-wide text-neutral-900">
+            <div className="font-serif text-2xl font-normal text-neutral-900">
               <span className="text-[#d4a012]">April</span> Zhao
             </div>
-            <span className="text-[10px] text-[#d4a012] tracking-[0.15em] uppercase">
-              Expertise. Ethics. Excellence.
+            <span className="text-[10px] text-[#805d0d] uppercase">
+              {t("Expertise. Ethics. Excellence.", "专业 · 诚信 · 卓越")}
             </span>
           </Link>
+          <LanguageSwitch />
         </div>
       </div>
 
       <div className="flex-1 flex items-center justify-center px-6 py-20">
         <div className="w-full max-w-md">
           <div className="text-center mb-12">
-            <p className="text-[#d4a012] text-xs uppercase tracking-[0.3em] mb-4">
-              Account Security
+            <p className="text-[#d4a012] text-xs uppercase mb-4">
+              {t("Account Security", "账户安全")}
             </p>
             <h1 className="font-serif text-4xl text-neutral-900 mb-4">
-              Set New Password
+              {t("Set New Password", "设置新密码")}
             </h1>
             <div className="w-16 h-0.5 bg-[#d4a012] mx-auto mb-6" />
             <p className="text-neutral-500 text-sm">
-              Enter and confirm a new password for your account.
+              {t("Enter and confirm a new password for your account.", "请输入并确认新密码。")}
             </p>
           </div>
 
@@ -233,23 +236,23 @@ export default function ResetPasswordPage() {
                   </svg>
                 </div>
                 <h2 className="font-serif text-2xl text-neutral-900 mb-3">
-                  Password Updated
+                  {t("Password Updated", "密码已更新")}
                 </h2>
                 <p className="text-neutral-500 text-sm mb-6">
-                  Your password has been changed successfully.
+                  {t("Your password has been changed successfully.", "密码已成功修改。")}
                 </p>
                 <Link
                   href="/login"
-                  className="inline-block px-12 py-4 bg-[#d4a012] text-white text-xs font-medium uppercase tracking-[0.15em] hover:bg-[#b8890f] transition-all duration-300"
+                  className="inline-block px-12 py-4 bg-[#d4a012] text-white text-xs font-medium uppercase hover:bg-[#b8890f] transition-all duration-300"
                 >
-                  Sign In
+                  {t("Sign In", "登录")}
                 </Link>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div>
-                  <label htmlFor="new-password" className="block text-xs uppercase tracking-wider text-neutral-500 mb-3">
-                    New Password <span className="text-[#d4a012]">*</span>
+                  <label htmlFor="new-password" className="block text-xs uppercase text-neutral-500 mb-3">
+                    {t("New Password", "新密码")} <span className="text-[#d4a012]">*</span>
                   </label>
                   <input
                     type="password"
@@ -261,13 +264,13 @@ export default function ResetPasswordPage() {
                     autoFocus
                     disabled={!recoveryReady}
                     className="w-full px-0 py-3 bg-transparent border-0 border-b-2 border-neutral-200 text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-[#d4a012] transition-colors disabled:opacity-50"
-                    placeholder="At least 8 characters"
+                    placeholder={t("At least 8 characters", "至少 8 个字符")}
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="confirm-password" className="block text-xs uppercase tracking-wider text-neutral-500 mb-3">
-                    Confirm Password <span className="text-[#d4a012]">*</span>
+                  <label htmlFor="confirm-password" className="block text-xs uppercase text-neutral-500 mb-3">
+                    {t("Confirm Password", "确认密码")} <span className="text-[#d4a012]">*</span>
                   </label>
                   <input
                     type="password"
@@ -278,7 +281,7 @@ export default function ResetPasswordPage() {
                     minLength={8}
                     disabled={!recoveryReady}
                     className="w-full px-0 py-3 bg-transparent border-0 border-b-2 border-neutral-200 text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-[#d4a012] transition-colors disabled:opacity-50"
-                    placeholder="Re-enter your password"
+                    placeholder={t("Re-enter your password", "请再次输入密码")}
                   />
                 </div>
 
@@ -286,20 +289,20 @@ export default function ResetPasswordPage() {
                   <button
                     type="submit"
                     disabled={loading || !recoveryReady}
-                    className="w-full px-12 py-4 bg-[#d4a012] text-white text-xs font-medium uppercase tracking-[0.15em] hover:bg-[#b8890f] transition-all duration-300 disabled:opacity-50"
+                    className="w-full px-12 py-4 bg-[#d4a012] text-white text-xs font-medium uppercase hover:bg-[#b8890f] transition-all duration-300 disabled:opacity-50"
                   >
                     {loading
-                      ? "Updating..."
+                      ? t("Updating...", "更新中…")
                       : !recoveryReady
-                      ? "Verifying reset link..."
-                      : "Update Password"}
+                      ? t("Verifying reset link...", "正在验证重置链接…")
+                      : t("Update Password", "更新密码")}
                   </button>
                 </div>
 
                 <p className="text-xs text-neutral-400 text-center">
-                  Need a new reset link?{" "}
+                  {t("Need a new reset link? ", "需要新的重置链接？")}
                   <Link href="/login" className="text-[#d4a012] underline">
-                    Request one
+                    {t("Request one", "重新申请")}
                   </Link>
                 </p>
               </form>

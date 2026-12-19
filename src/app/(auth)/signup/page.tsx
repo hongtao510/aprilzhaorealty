@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
+import LanguageSwitch from "@/components/LanguageSwitch";
+import Link, { useLanguage } from "@/components/LocalLink";
 import { createClient } from "@/lib/supabase/client";
 
 export default function SignupPage() {
+  const { t, zh } = useLanguage();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -21,11 +23,11 @@ export default function SignupPage() {
     e.preventDefault();
     setError(null);
     if (!agreed) {
-      setError("Please agree to the Privacy Policy to continue.");
+      setError(t("Please agree to the Privacy Policy to continue.", "请先同意隐私政策。"));
       return;
     }
     if (password.length < 8) {
-      setError("Password must be at least 8 characters.");
+      setError(t("Password must be at least 8 characters.", "密码至少需要 8 个字符。"));
       return;
     }
 
@@ -47,7 +49,7 @@ export default function SignupPage() {
     });
 
     if (signupError) {
-      setError(signupError.message);
+      setError(zh ? "注册失败，请检查邮箱和密码，稍后重试。" : signupError.message);
       setLoading(false);
       return;
     }
@@ -69,7 +71,7 @@ export default function SignupPage() {
     } else {
       // Real first-time signup, confirmation email sent
       setError(
-        "Account created — please check your email to confirm before signing in."
+        t("Account created — please check your email to confirm before signing in.", "账户已创建，请前往邮箱确认后再登录。")
       );
       setLoading(false);
     }
@@ -78,30 +80,31 @@ export default function SignupPage() {
   return (
     <div className="min-h-screen bg-white flex flex-col">
       <div className="border-b border-neutral-100 bg-white/98 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 h-20 flex items-center">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
           <Link href="/" className="flex flex-col group">
-            <div className="font-serif text-2xl font-normal tracking-wide text-neutral-900">
+            <div className="font-serif text-2xl font-normal text-neutral-900">
               <span className="text-[#d4a012]">April</span> Zhao
             </div>
-            <span className="text-[10px] text-[#d4a012] tracking-[0.15em] uppercase">
-              Expertise. Ethics. Excellence.
+            <span className="text-[10px] text-[#805d0d] uppercase">
+              {t("Expertise. Ethics. Excellence.", "专业 · 诚信 · 卓越")}
             </span>
           </Link>
+          <LanguageSwitch />
         </div>
       </div>
 
       <div className="flex-1 flex items-center justify-center px-6 py-20">
         <div className="w-full max-w-md">
           <div className="text-center mb-12">
-            <p className="text-[#d4a012] text-xs uppercase tracking-[0.3em] mb-4">
-              Join April Zhao Realty
+            <p className="text-[#d4a012] text-xs uppercase mb-4">
+              {t("Join April Zhao Realty", "订阅 April Zhao 的房源")}
             </p>
             <h1 className="font-serif text-4xl text-neutral-900 mb-4">
-              Create Account
+              {t("Create Account", "创建账户")}
             </h1>
             <div className="w-16 h-0.5 bg-[#d4a012] mx-auto mb-6" />
             <p className="text-neutral-500 text-sm">
-              Sign up to receive daily listings in the Bay Area cities you care about.
+              {t("Sign up to receive daily listings in the Bay Area cities you care about.", "注册后，您可以每天收到关注城市的湾区新房源。")}
             </p>
           </div>
 
@@ -110,18 +113,18 @@ export default function SignupPage() {
               <div className="py-4">
                 <div className="mb-6 p-4 bg-amber-50 border border-amber-200 text-amber-900">
                   <p className="text-sm font-medium mb-2">
-                    An account with <span className="font-semibold">{email}</span> already exists.
+                    {zh ? `邮箱 ${email} 已注册。` : `An account with ${email} already exists.`}
                   </p>
                   <p className="text-sm">
-                    Sign in to access it, or use a different email to create a new account.
+                    {t("Sign in to access it, or use a different email to create a new account.", "请登录已有账户，或使用其他邮箱注册。")}
                   </p>
                 </div>
                 <div className="flex flex-col gap-3">
                   <Link
                     href={`/login?email=${encodeURIComponent(email)}`}
-                    className="w-full px-12 py-4 bg-[#d4a012] text-white text-xs font-medium uppercase tracking-[0.15em] hover:bg-[#b8890f] transition-all duration-300 text-center"
+                    className="w-full px-12 py-4 bg-[#d4a012] text-white text-xs font-medium uppercase hover:bg-[#b8890f] transition-all duration-300 text-center"
                   >
-                    Sign In Instead
+                    {t("Sign In Instead", "前往登录")}
                   </Link>
                   <button
                     type="button"
@@ -132,7 +135,7 @@ export default function SignupPage() {
                     }}
                     className="text-neutral-500 text-sm hover:text-neutral-900 transition-colors text-center"
                   >
-                    Use a different email
+                    {t("Use a different email", "使用其他邮箱")}
                   </button>
                 </div>
               </div>
@@ -146,8 +149,8 @@ export default function SignupPage() {
 
             <form onSubmit={handleSignup} className="space-y-6">
               <div>
-                <label htmlFor="full_name" className="block text-xs uppercase tracking-wider text-neutral-500 mb-3">
-                  Full Name <span className="text-[#d4a012]">*</span>
+                <label htmlFor="full_name" className="block text-xs uppercase text-neutral-500 mb-3">
+                  {t("Full Name", "姓名")} <span className="text-[#d4a012]">*</span>
                 </label>
                 <input
                   type="text"
@@ -156,13 +159,13 @@ export default function SignupPage() {
                   onChange={(e) => setFullName(e.target.value)}
                   required
                   className="w-full px-0 py-3 bg-transparent border-0 border-b-2 border-neutral-200 text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-[#d4a012] transition-colors"
-                  placeholder="Jane Doe"
+                  placeholder={t("Jane Doe", "请输入姓名")}
                 />
               </div>
 
               <div>
-                <label htmlFor="email" className="block text-xs uppercase tracking-wider text-neutral-500 mb-3">
-                  Email <span className="text-[#d4a012]">*</span>
+                <label htmlFor="email" className="block text-xs uppercase text-neutral-500 mb-3">
+                  {t("Email", "电子邮箱")} <span className="text-[#d4a012]">*</span>
                 </label>
                 <input
                   type="email"
@@ -176,8 +179,8 @@ export default function SignupPage() {
               </div>
 
               <div>
-                <label htmlFor="password" className="block text-xs uppercase tracking-wider text-neutral-500 mb-3">
-                  Password <span className="text-[#d4a012]">*</span>
+                <label htmlFor="password" className="block text-xs uppercase text-neutral-500 mb-3">
+                  {t("Password", "密码")} <span className="text-[#d4a012]">*</span>
                 </label>
                 <input
                   type="password"
@@ -187,13 +190,13 @@ export default function SignupPage() {
                   required
                   minLength={8}
                   className="w-full px-0 py-3 bg-transparent border-0 border-b-2 border-neutral-200 text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-[#d4a012] transition-colors"
-                  placeholder="At least 8 characters"
+                  placeholder={t("At least 8 characters", "至少 8 个字符")}
                 />
               </div>
 
               <div>
-                <label htmlFor="phone" className="block text-xs uppercase tracking-wider text-neutral-500 mb-3">
-                  Phone <span className="text-neutral-400 normal-case">(optional)</span>
+                <label htmlFor="phone" className="block text-xs uppercase text-neutral-500 mb-3">
+                  {t("Phone", "电话")} <span className="text-neutral-400 normal-case">{t("(optional)", "（选填）")}</span>
                 </label>
                 <input
                   type="tel"
@@ -214,11 +217,11 @@ export default function SignupPage() {
                   className="mt-1 accent-[#d4a012]"
                 />
                 <span>
-                  I agree to the{" "}
+                  {t("I agree to the ", "我同意")}
                   <Link href="/privacy" className="text-[#d4a012] underline">
-                    Privacy Policy
+                    {t("Privacy Policy", "《隐私政策》")}
                   </Link>{" "}
-                  and to receive listing emails. I can unsubscribe anytime.
+                  {t("and to receive listing emails. I can unsubscribe anytime.", "并愿意接收房源邮件。我可以随时退订。")}
                 </span>
               </label>
 
@@ -226,17 +229,17 @@ export default function SignupPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full px-12 py-4 bg-[#d4a012] text-white text-xs font-medium uppercase tracking-[0.15em] hover:bg-[#b8890f] transition-all duration-300 disabled:opacity-50"
+                  className="w-full px-12 py-4 bg-[#d4a012] text-white text-xs font-medium uppercase hover:bg-[#b8890f] transition-all duration-300 disabled:opacity-50"
                 >
-                  {loading ? "Creating Account..." : "Create Account"}
+                  {loading ? t("Creating Account...", "创建中…") : t("Create Account", "创建账户")}
                 </button>
               </div>
             </form>
 
             <p className="text-sm text-neutral-500 text-center mt-8">
-              Already have an account?{" "}
+              {t("Already have an account? ", "已有账户？")}
               <Link href="/login" className="text-[#d4a012] hover:text-[#b8890f] transition-colors">
-                Sign in
+                {t("Sign in", "登录")}
               </Link>
             </p>
               </>
@@ -246,9 +249,9 @@ export default function SignupPage() {
           <div className="text-center mt-8">
             <Link
               href="/"
-              className="text-neutral-400 text-sm hover:text-neutral-900 transition-colors uppercase tracking-wider"
+              className="text-neutral-400 text-sm hover:text-neutral-900 transition-colors uppercase"
             >
-              &larr; Back to Website
+              &larr; {t("Back to Website", "返回网站")}
             </Link>
           </div>
         </div>

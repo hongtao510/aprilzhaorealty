@@ -1,3 +1,4 @@
+import { englishPath } from "@/lib/language";
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 
@@ -12,6 +13,7 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number): Promise<T> {
 
 const publicRoutes = [
   "/",
+  "/sitemap.xml",
   "/listings",
   "/about",
   "/contact",
@@ -76,7 +78,7 @@ function authUnavailableResponse(request: NextRequest) {
 }
 
 export async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const pathname = englishPath(request.nextUrl.pathname);
 
   // Public routes — pass through without hitting Supabase
   if (isPublicRoute(pathname)) {

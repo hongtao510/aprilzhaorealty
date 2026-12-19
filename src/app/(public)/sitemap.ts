@@ -46,5 +46,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.8,
   }));
 
-  return [...staticPages, ...listingPages];
+  return [...staticPages, { url: baseUrl + "/privacy" }, ...listingPages].flatMap((page) => {
+    const en = page.url;
+    const zh = baseUrl + "/zh" + en.slice(baseUrl.length);
+    const alternates = { languages: { en, "zh-Hans": zh, "x-default": en } };
+    return [{ ...page, alternates }, { ...page, url: zh, alternates }];
+  });
 }

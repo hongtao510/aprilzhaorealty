@@ -1,22 +1,5 @@
-import ContactForm from "@/components/ContactForm";
-import { getListing } from "@/lib/data";
+import ContactPage from "@/components/public/Contact";
 
-export default async function ContactPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ intent?: string; listing?: string }>;
-}) {
-  const params = await searchParams;
-  if (params.intent === "sell") return <ContactForm key="sell" intent="sell" />;
-
-  const listing = typeof params.listing === "string" ? getListing(params.listing) : undefined;
-  if (!listing) return <ContactForm key="general" intent="general" />;
-
-  return (
-    <ContactForm
-      key={listing.id}
-      intent={listing.status === "sold" ? "similar" : "property"}
-      property={`${listing.address}, ${listing.city}${listing.soldDate ? " (" + listing.soldDate + ")" : ""}`}
-    />
-  );
+export default function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  return <ContactPage searchParams={searchParams} />;
 }

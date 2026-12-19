@@ -1,7 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLanguage } from "@/components/LocalLink";
 import { useState, useEffect } from "react";
+import LanguageSwitch from "@/components/LanguageSwitch";
+import { englishPath } from "@/lib/language";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthProvider";
 import BrokerageInfo from "@/components/BrokerageInfo";
@@ -9,7 +11,8 @@ import BrokerageInfo from "@/components/BrokerageInfo";
 export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const pathname = usePathname();
+  const pathname = englishPath(usePathname());
+  const { t } = useLanguage();
   const { user, profile, loading } = useAuth();
   // SSR hydrates user/profile from RootLayout, so by render time we
   // already know if someone is signed in. `looksLoggedIn` covers the
@@ -39,10 +42,10 @@ export function Header() {
   }, [mobileMenuOpen]);
 
   const navLinks = [
-    { href: "/listings", label: "Properties" },
-    { href: "/contact?intent=sell", label: "Sell" },
-    { href: "/about", label: "About" },
-    { href: "/contact", label: "Contact" },
+    { href: "/listings", label: t("Properties", "房源与成交") },
+    { href: "/contact?intent=sell", label: t("Sell", "卖房估价") },
+    { href: "/about", label: t("About", "关于 April") },
+    { href: "/contact", label: t("Contact", "联系 April") },
   ];
 
   const isActive = (href: string) => pathname === href;
@@ -56,17 +59,17 @@ export function Header() {
             : "bg-white/98 backdrop-blur-sm border-b border-neutral-100"
         }`}
       >
-        <nav className="max-w-7xl mx-auto px-6 lg:px-8 h-20 flex items-center justify-between">
+        <nav className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
           {/* Logo */}
           <Link href="/" className="flex flex-col group z-50">
             <div className="font-serif text-2xl font-normal text-neutral-900">
               <span className="text-[#916910]">April</span> Zhao
             </div>
-            <span className="text-[10px] text-[#805d0d] uppercase">Expertise. Ethics. Excellence.</span>
+            <span className="text-[9px] sm:text-[10px] text-[#805d0d] uppercase">{t("Expertise. Ethics. Excellence.", "专业 · 诚信 · 卓越")}</span>
           </Link>
 
           {/* Desktop Navigation */}
-          <div className="hidden lg:flex items-center gap-8">
+          <div className="ml-auto hidden lg:flex items-center gap-6">
             {navLinks.slice(0, -1).map((link) => (
               <Link
                 key={link.href}
@@ -92,21 +95,21 @@ export function Header() {
                   : "border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-white"
               }`}
             >
-              Contact
+              {t("Contact", "联系 April")}
             </Link>
             {profile?.role === "admin" ? (
               <Link
                 href="/admin"
                 className="px-6 py-3 bg-[#d4a012] text-neutral-900 text-xs font-medium uppercase hover:bg-[#efc568] transition-all duration-300"
               >
-                Admin
+                {t("Admin", "管理后台")}
               </Link>
             ) : profile ? (
               <Link
                 href="/portal"
                 className="px-6 py-3 bg-[#d4a012] text-neutral-900 text-xs font-medium uppercase hover:bg-[#efc568] transition-all duration-300"
               >
-                My Portal
+                {t("My Portal", "客户中心")}
               </Link>
             ) : looksLoggedIn ? (
               // Cookie says signed-in but profile hasn't loaded yet — show a
@@ -115,7 +118,7 @@ export function Header() {
                 href="/portal"
                 className="px-6 py-3 bg-[#d4a012] text-neutral-900 text-xs font-medium uppercase hover:bg-[#efc568] transition-all duration-300"
               >
-                My Portal
+                {t("My Portal", "客户中心")}
               </Link>
             ) : loading ? (
               <span className="px-6 py-3 text-xs text-neutral-300">···</span>
@@ -125,41 +128,44 @@ export function Header() {
                   href="/login"
                   className="text-sm font-medium uppercase text-neutral-600 hover:text-neutral-900 transition-colors"
                 >
-                  Sign In
+                  {t("Sign In", "登录")}
                 </Link>
                 <Link
                   href="/signup"
                   className="px-6 py-3 bg-[#d4a012] text-neutral-900 text-xs font-medium uppercase hover:bg-[#efc568] transition-all duration-300"
                 >
-                  Listing alerts
+                  {t("Listing alerts", "订阅房源")}
                 </Link>
               </>
             )}
           </div>
 
-          {/* Mobile Menu Button */}
-          <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            aria-expanded={mobileMenuOpen}
-            className="lg:hidden z-50 w-10 h-10 flex flex-col items-center justify-center gap-1.5"
-            aria-label="Toggle menu"
-          >
-            <span
-              className={`w-6 h-0.5 bg-neutral-900 transition-all duration-300 ${
-                mobileMenuOpen ? "rotate-45 translate-y-2" : ""
-              }`}
-            />
-            <span
-              className={`w-6 h-0.5 bg-neutral-900 transition-all duration-300 ${
-                mobileMenuOpen ? "opacity-0" : ""
-              }`}
-            />
-            <span
-              className={`w-6 h-0.5 bg-neutral-900 transition-all duration-300 ${
-                mobileMenuOpen ? "-rotate-45 -translate-y-2" : ""
-              }`}
-            />
-          </button>
+          <div className="ml-auto flex items-center gap-2 lg:ml-6">
+            <LanguageSwitch />
+            {/* Mobile Menu Button */}
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-expanded={mobileMenuOpen}
+              className="lg:hidden z-50 w-10 h-10 flex flex-col items-center justify-center gap-1.5"
+              aria-label={t("Toggle menu", "展开或收起菜单")}
+            >
+              <span
+                className={`w-6 h-0.5 bg-neutral-900 transition-all duration-300 ${
+                  mobileMenuOpen ? "rotate-45 translate-y-2" : ""
+                }`}
+              />
+              <span
+                className={`w-6 h-0.5 bg-neutral-900 transition-all duration-300 ${
+                  mobileMenuOpen ? "opacity-0" : ""
+                }`}
+              />
+              <span
+                className={`w-6 h-0.5 bg-neutral-900 transition-all duration-300 ${
+                  mobileMenuOpen ? "-rotate-45 -translate-y-2" : ""
+                }`}
+              />
+            </button>
+          </div>
         </nav>
       </header>
 
@@ -206,7 +212,7 @@ export function Header() {
                 transition: "all 0.3s ease",
               }}
             >
-              Admin
+              {t("Admin", "管理后台")}
             </Link>
           ) : profile || looksLoggedIn ? (
             <Link
@@ -220,7 +226,7 @@ export function Header() {
                 transition: "all 0.3s ease",
               }}
             >
-              My Portal
+              {t("My Portal", "客户中心")}
             </Link>
           ) : loading ? null : (
             <div
@@ -237,14 +243,14 @@ export function Header() {
                 onClick={() => setMobileMenuOpen(false)}
                 className="px-8 py-3 bg-[#d4a012] text-neutral-900 text-sm uppercase hover:bg-[#efc568] transition-all duration-300"
               >
-                Listing alerts
+                {t("Listing alerts", "订阅房源")}
               </Link>
               <Link
                 href="/login"
                 onClick={() => setMobileMenuOpen(false)}
                 className="text-sm uppercase text-neutral-600 hover:text-neutral-900 transition-colors"
               >
-                Sign In
+                {t("Sign In", "登录")}
               </Link>
             </div>
           )}
@@ -259,7 +265,7 @@ export function Header() {
               transition: "all 0.3s ease",
             }}
           >
-            <p className="text-xs uppercase text-neutral-400 mb-3">Get in Touch</p>
+            <p className="text-xs uppercase text-neutral-400 mb-3">{t("Get in Touch", "联系 April")}</p>
             <a
               href="mailto:aprilcasf@gmail.com"
               className="text-neutral-900 hover:text-[#d4a012] transition-colors"
@@ -274,6 +280,7 @@ export function Header() {
 }
 
 export function Footer() {
+  const { t } = useLanguage();
   const currentYear = new Date().getFullYear();
 
   return (
@@ -286,9 +293,9 @@ export function Footer() {
             <div className="font-serif text-3xl font-normal mb-2">
               <span className="text-[#d4a012]">April</span> Zhao
             </div>
-            <p className="text-[#d4a012] text-xs uppercase mb-6">Expertise. Ethics. Excellence.</p>
+            <p className="text-[#d4a012] text-xs uppercase mb-6">{t("Expertise. Ethics. Excellence.", "专业 · 诚信 · 卓越")}</p>
             <p className="text-neutral-500 text-sm leading-relaxed max-w-md mb-8">
-              Real estate guidance for buyers and sellers in Belmont, San Mateo and across the San Francisco Peninsula.
+              {t("Real estate guidance for buyers and sellers in Belmont, San Mateo and across the San Francisco Peninsula.", "为 Belmont、San Mateo 及旧金山半岛的买家和卖家提供房产咨询。")}
             </p>
             <div className="mb-8">
               <BrokerageInfo />
@@ -298,31 +305,31 @@ export function Footer() {
 
           {/* Quick Links */}
           <div>
-            <h4 className="text-xs font-medium uppercase text-[#d4a012] mb-8">Navigation</h4>
+            <h4 className="text-xs font-medium uppercase text-[#d4a012] mb-8">{t("Navigation", "网站导航")}</h4>
             <ul className="space-y-4">
               <li>
                 <Link href="/" className="text-neutral-500 hover:text-neutral-900 transition-colors text-sm uppercase tracking-wider">
-                  Home
+                  {t("Home", "首页")}
                 </Link>
               </li>
               <li>
                 <Link href="/listings" className="text-neutral-500 hover:text-neutral-900 transition-colors text-sm uppercase tracking-wider">
-                  Properties
+                  {t("Properties", "房源与成交")}
                 </Link>
               </li>
               <li>
                 <Link href="/testimonials" className="text-neutral-500 hover:text-neutral-900 transition-colors text-sm uppercase tracking-wider">
-                  Share feedback
+                  {t("Share feedback", "客户反馈")}
                 </Link>
               </li>
               <li>
                 <Link href="/about" className="text-neutral-500 hover:text-neutral-900 transition-colors text-sm uppercase tracking-wider">
-                  About
+                  {t("About", "关于 April")}
                 </Link>
               </li>
               <li>
                 <Link href="/contact" className="text-neutral-500 hover:text-neutral-900 transition-colors text-sm uppercase tracking-wider">
-                  Contact
+                  {t("Contact", "联系 April")}
                 </Link>
               </li>
             </ul>
@@ -330,7 +337,7 @@ export function Footer() {
 
           {/* Contact Info */}
           <div>
-            <h4 className="text-xs font-medium uppercase text-[#d4a012] mb-8">Get in Touch</h4>
+            <h4 className="text-xs font-medium uppercase text-[#d4a012] mb-8">{t("Get in Touch", "联系 April")}</h4>
             <ul className="space-y-4">
               <li>
                 <a
@@ -366,7 +373,7 @@ export function Footer() {
             &copy; {currentYear} April Zhao Realty
           </p>
           <div className="flex items-center gap-6 text-xs text-neutral-400 uppercase tracking-wider">
-            <span>California Real Estate License #02157957</span>
+            <span>{t("California Real Estate License #02157957", "加州房地产执照 #02157957")}</span>
           </div>
         </div>
       </div>
@@ -376,6 +383,7 @@ export function Footer() {
 
 // Scroll to Top Button Component
 export function ScrollToTop() {
+  const { t } = useLanguage();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -396,7 +404,7 @@ export function ScrollToTop() {
       className={`fixed bottom-4 right-4 z-30 w-10 h-10 bg-[#d4a012] text-white flex items-center justify-center transition-all duration-300 hover:bg-[#b8890f] shadow-lg ${
         visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4 pointer-events-none"
       }`}
-      aria-label="Scroll to top"
+      aria-label={t("Scroll to top", "回到顶部")}
     >
       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l7-7m0 0l7 7m-7-7v18"/>
