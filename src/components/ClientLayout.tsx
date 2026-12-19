@@ -40,7 +40,7 @@ export function Header() {
 
   const navLinks = [
     { href: "/listings", label: "Properties" },
-    { href: "/testimonials", label: "Testimonials" },
+    { href: "/contact?intent=sell", label: "Sell" },
     { href: "/about", label: "About" },
     { href: "/contact", label: "Contact" },
   ];
@@ -59,20 +59,20 @@ export function Header() {
         <nav className="max-w-7xl mx-auto px-6 lg:px-8 h-20 flex items-center justify-between">
           {/* Logo */}
           <Link href="/" className="flex flex-col group z-50">
-            <div className="font-serif text-2xl font-normal tracking-wide text-neutral-900">
-              <span className="text-[#d4a012]">April</span> Zhao
+            <div className="font-serif text-2xl font-normal text-neutral-900">
+              <span className="text-[#916910]">April</span> Zhao
             </div>
-            <span className="text-[10px] text-[#d4a012] tracking-[0.15em] uppercase">Expertise. Ethics. Excellence.</span>
+            <span className="text-[10px] text-[#805d0d] uppercase">Expertise. Ethics. Excellence.</span>
           </Link>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center gap-8">
-            {navLinks.slice(0, 4).map((link) => (
+          <div className="hidden lg:flex items-center gap-8">
+            {navLinks.slice(0, -1).map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`text-sm font-medium uppercase tracking-widest transition-colors relative ${
+                className={`text-sm font-medium uppercase transition-colors relative ${
                   isActive(link.href)
                     ? "text-neutral-900"
                     : "text-neutral-600 hover:text-neutral-900"
@@ -86,7 +86,7 @@ export function Header() {
             ))}
             <Link
               href="/contact"
-              className={`px-6 py-3 border-2 text-xs font-medium uppercase tracking-widest transition-all duration-300 ${
+              className={`px-6 py-3 border-2 text-xs font-medium uppercase transition-all duration-300 ${
                 isActive("/contact")
                   ? "bg-neutral-900 text-white border-neutral-900"
                   : "border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-white"
@@ -97,14 +97,14 @@ export function Header() {
             {profile?.role === "admin" ? (
               <Link
                 href="/admin"
-                className="px-6 py-3 bg-[#d4a012] text-white text-xs font-medium uppercase tracking-widest hover:bg-[#b8890f] transition-all duration-300"
+                className="px-6 py-3 bg-[#d4a012] text-neutral-900 text-xs font-medium uppercase hover:bg-[#efc568] transition-all duration-300"
               >
                 Admin
               </Link>
             ) : profile ? (
               <Link
                 href="/portal"
-                className="px-6 py-3 bg-[#d4a012] text-white text-xs font-medium uppercase tracking-widest hover:bg-[#b8890f] transition-all duration-300"
+                className="px-6 py-3 bg-[#d4a012] text-neutral-900 text-xs font-medium uppercase hover:bg-[#efc568] transition-all duration-300"
               >
                 My Portal
               </Link>
@@ -113,7 +113,7 @@ export function Header() {
               // generic Portal CTA so we don't flash Sign In/Up.
               <Link
                 href="/portal"
-                className="px-6 py-3 bg-[#d4a012] text-white text-xs font-medium uppercase tracking-widest hover:bg-[#b8890f] transition-all duration-300"
+                className="px-6 py-3 bg-[#d4a012] text-neutral-900 text-xs font-medium uppercase hover:bg-[#efc568] transition-all duration-300"
               >
                 My Portal
               </Link>
@@ -123,15 +123,15 @@ export function Header() {
               <>
                 <Link
                   href="/login"
-                  className="text-sm font-medium uppercase tracking-widest text-neutral-600 hover:text-neutral-900 transition-colors"
+                  className="text-sm font-medium uppercase text-neutral-600 hover:text-neutral-900 transition-colors"
                 >
                   Sign In
                 </Link>
                 <Link
                   href="/signup"
-                  className="px-6 py-3 bg-[#d4a012] text-white text-xs font-medium uppercase tracking-widest hover:bg-[#b8890f] transition-all duration-300"
+                  className="px-6 py-3 bg-[#d4a012] text-neutral-900 text-xs font-medium uppercase hover:bg-[#efc568] transition-all duration-300"
                 >
-                  Sign Up
+                  Listing alerts
                 </Link>
               </>
             )}
@@ -140,7 +140,8 @@ export function Header() {
           {/* Mobile Menu Button */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden z-50 w-10 h-10 flex flex-col items-center justify-center gap-1.5"
+            aria-expanded={mobileMenuOpen}
+            className="lg:hidden z-50 w-10 h-10 flex flex-col items-center justify-center gap-1.5"
             aria-label="Toggle menu"
           >
             <span
@@ -164,20 +165,21 @@ export function Header() {
 
       {/* Mobile Menu Overlay */}
       <div
-        className={`fixed inset-0 z-40 bg-white transition-all duration-500 md:hidden ${
+        inert={!mobileMenuOpen}
+        className={`fixed inset-0 z-40 overflow-y-auto bg-white transition-all duration-500 lg:hidden ${
           mobileMenuOpen
             ? "opacity-100 pointer-events-auto"
             : "opacity-0 pointer-events-none"
         }`}
       >
-        <div className="flex flex-col items-center justify-center h-full">
+        <div className="flex flex-col items-center justify-center min-h-full pt-24 pb-10">
           <nav className="flex flex-col items-center gap-8">
             {navLinks.map((link, index) => (
               <Link
                 key={link.href}
                 href={link.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`text-2xl font-light uppercase tracking-widest transition-all duration-300 ${
+                className={`text-2xl font-light uppercase transition-all duration-300 ${
                   isActive(link.href) ? "text-[#d4a012]" : "text-neutral-900 hover:text-[#d4a012]"
                 }`}
                 style={{
@@ -196,7 +198,7 @@ export function Header() {
             <Link
               href="/admin"
               onClick={() => setMobileMenuOpen(false)}
-              className="mt-4 px-8 py-3 bg-[#d4a012] text-white text-sm uppercase tracking-widest hover:bg-[#b8890f] transition-all duration-300"
+              className="mt-4 px-8 py-3 bg-[#d4a012] text-neutral-900 text-sm uppercase hover:bg-[#efc568] transition-all duration-300"
               style={{
                 transitionDelay: mobileMenuOpen ? `${(navLinks.length + 1) * 100}ms` : "0ms",
                 transform: mobileMenuOpen ? "translateY(0)" : "translateY(20px)",
@@ -210,7 +212,7 @@ export function Header() {
             <Link
               href="/portal"
               onClick={() => setMobileMenuOpen(false)}
-              className="mt-4 px-8 py-3 bg-[#d4a012] text-white text-sm uppercase tracking-widest hover:bg-[#b8890f] transition-all duration-300"
+              className="mt-4 px-8 py-3 bg-[#d4a012] text-neutral-900 text-sm uppercase hover:bg-[#efc568] transition-all duration-300"
               style={{
                 transitionDelay: mobileMenuOpen ? `${(navLinks.length + 1) * 100}ms` : "0ms",
                 transform: mobileMenuOpen ? "translateY(0)" : "translateY(20px)",
@@ -233,14 +235,14 @@ export function Header() {
               <Link
                 href="/signup"
                 onClick={() => setMobileMenuOpen(false)}
-                className="px-8 py-3 bg-[#d4a012] text-white text-sm uppercase tracking-widest hover:bg-[#b8890f] transition-all duration-300"
+                className="px-8 py-3 bg-[#d4a012] text-neutral-900 text-sm uppercase hover:bg-[#efc568] transition-all duration-300"
               >
-                Sign Up
+                Listing alerts
               </Link>
               <Link
                 href="/login"
                 onClick={() => setMobileMenuOpen(false)}
-                className="text-sm uppercase tracking-widest text-neutral-600 hover:text-neutral-900 transition-colors"
+                className="text-sm uppercase text-neutral-600 hover:text-neutral-900 transition-colors"
               >
                 Sign In
               </Link>
@@ -249,7 +251,7 @@ export function Header() {
 
           {/* Contact Info in Mobile Menu */}
           <div
-            className="mt-16 text-center"
+            className="mt-8 text-center"
             style={{
               transitionDelay: mobileMenuOpen ? "400ms" : "0ms",
               transform: mobileMenuOpen ? "translateY(0)" : "translateY(20px)",
@@ -257,7 +259,7 @@ export function Header() {
               transition: "all 0.3s ease",
             }}
           >
-            <p className="text-xs uppercase tracking-widest text-neutral-400 mb-3">Get in Touch</p>
+            <p className="text-xs uppercase text-neutral-400 mb-3">Get in Touch</p>
             <a
               href="mailto:aprilcasf@gmail.com"
               className="text-neutral-900 hover:text-[#d4a012] transition-colors"
@@ -284,9 +286,9 @@ export function Footer() {
             <div className="font-serif text-3xl font-normal mb-2">
               <span className="text-[#d4a012]">April</span> Zhao
             </div>
-            <p className="text-[#d4a012] text-xs tracking-[0.2em] uppercase mb-6">Expertise. Ethics. Excellence.</p>
+            <p className="text-[#d4a012] text-xs uppercase mb-6">Expertise. Ethics. Excellence.</p>
             <p className="text-neutral-500 text-sm leading-relaxed max-w-md mb-8">
-              Helping families find their perfect home with personalized service, deep local expertise, and a commitment to excellence.
+              Real estate guidance for buyers and sellers in Belmont, San Mateo and across the San Francisco Peninsula.
             </p>
             <div className="mb-8">
               <BrokerageInfo />
@@ -296,7 +298,7 @@ export function Footer() {
 
           {/* Quick Links */}
           <div>
-            <h4 className="text-xs font-medium uppercase tracking-widest text-[#d4a012] mb-8">Navigation</h4>
+            <h4 className="text-xs font-medium uppercase text-[#d4a012] mb-8">Navigation</h4>
             <ul className="space-y-4">
               <li>
                 <Link href="/" className="text-neutral-500 hover:text-neutral-900 transition-colors text-sm uppercase tracking-wider">
@@ -305,12 +307,12 @@ export function Footer() {
               </li>
               <li>
                 <Link href="/listings" className="text-neutral-500 hover:text-neutral-900 transition-colors text-sm uppercase tracking-wider">
-                  Transactions
+                  Properties
                 </Link>
               </li>
               <li>
                 <Link href="/testimonials" className="text-neutral-500 hover:text-neutral-900 transition-colors text-sm uppercase tracking-wider">
-                  Testimonials
+                  Share feedback
                 </Link>
               </li>
               <li>
@@ -328,7 +330,7 @@ export function Footer() {
 
           {/* Contact Info */}
           <div>
-            <h4 className="text-xs font-medium uppercase tracking-widest text-[#d4a012] mb-8">Get in Touch</h4>
+            <h4 className="text-xs font-medium uppercase text-[#d4a012] mb-8">Get in Touch</h4>
             <ul className="space-y-4">
               <li>
                 <a
@@ -391,7 +393,7 @@ export function ScrollToTop() {
   return (
     <button
       onClick={scrollToTop}
-      className={`fixed bottom-8 right-8 z-50 w-12 h-12 bg-[#d4a012] text-white flex items-center justify-center transition-all duration-300 hover:bg-[#b8890f] shadow-lg ${
+      className={`fixed bottom-4 right-4 z-30 w-10 h-10 bg-[#d4a012] text-white flex items-center justify-center transition-all duration-300 hover:bg-[#b8890f] shadow-lg ${
         visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4 pointer-events-none"
       }`}
       aria-label="Scroll to top"

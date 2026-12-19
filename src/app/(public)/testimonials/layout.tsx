@@ -1,9 +1,9 @@
 import { pageMetadata } from "@/lib/site-metadata";
 
 export const metadata = pageMetadata({
-  title: "Client Testimonials",
+  title: "Share Feedback",
   description:
-    "Read what Bay Area buyers and sellers say about working with April Zhao.",
+    "Send April Zhao private feedback about your experience buying or selling a home.",
   path: "/testimonials",
 });
 

@@ -4,6 +4,7 @@ import { Listing, Testimonial } from "./types";
 export const listings: Listing[] = [
   {
     id: "37",
+    represented: "Buyer",
     address: "1070 Harriet St",
     city: "Palo Alto, CA 94301",
     price: 4800000,
@@ -36,6 +37,7 @@ export const listings: Listing[] = [
   },
   {
     id: "35",
+    represented: "Seller",
     address: "2341 Ticonderoga Dr",
     city: "San Mateo, CA 94402",
     price: 1250000,
@@ -84,6 +86,7 @@ export const listings: Listing[] = [
   },
   {
     id: "36",
+    represented: "Buyer",
     address: "26541 Purissima Rd",
     city: "Los Altos Hills, CA 94022",
     price: 9300000,
@@ -223,6 +226,7 @@ export const listings: Listing[] = [
   },
   {
     id: "29",
+    represented: "Seller",
     address: "2741 Waltham Cross St",
     city: "Belmont, CA 94002",
     price: 4250000,
@@ -1295,6 +1299,7 @@ export const listings: Listing[] = [
   },
   {
     id: "26",
+    represented: "Buyer",
     address: "2741 Waltham Cross St",
     city: "Belmont, CA 94002",
     price: 3608888,
@@ -1367,6 +1372,10 @@ export function getListings() {
 
 export function getListing(id: string) {
   return listings.find((l) => l.id === id);
+}
+
+export function cityName(listing: Listing) {
+  return listing.city.split(",")[0].trim();
 }
 
 export function formatPrice(price: number) {

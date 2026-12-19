@@ -118,11 +118,6 @@ export function AgentStructuredData() {
           ...brokerage.address,
         },
         priceRange: "$1M - $4M+",
-        aggregateRating: {
-          "@type": "AggregateRating",
-          ratingValue: "5",
-          reviewCount: "23",
-        },
         makesOffer: [
           {
             "@type": "Offer",

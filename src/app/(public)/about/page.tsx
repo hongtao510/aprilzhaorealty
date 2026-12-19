@@ -1,87 +1,41 @@
-"use client";
-
 import Link from "next/link";
-import ScrollReveal from "@/components/ScrollReveal";
+import { ArrowRight } from "lucide-react";
 import BrokerageInfo from "@/components/BrokerageInfo";
 
 export default function AboutPage() {
   return (
-    <div>
-      {/* Hero - Editorial Style */}
-      <section className="min-h-[60vh] bg-[#eae6e1] text-neutral-900 flex items-center relative overflow-hidden border-b border-neutral-200">
-        {/* Large decorative letter */}
-        <div className="absolute -right-20 top-1/2 -translate-y-1/2 text-[40rem] font-serif text-neutral-900/[0.02] leading-none select-none pointer-events-none">
-          A
+    <div className="mx-auto max-w-6xl px-6 py-14 lg:py-24">
+      <h1 className="font-serif text-5xl md:text-7xl">About April Zhao</h1>
+      <div className="mt-10 grid items-start gap-12 border-t border-[#b58a35] pt-10 lg:grid-cols-[2fr_1fr] lg:gap-24">
+        <div className="space-y-6 text-lg leading-8 text-neutral-700">
+          <p>
+            I&apos;ve lived in San Francisco and on the Peninsula for more than ten years.
+            When clients ask what a home is worth, I start with the neighborhood and the
+            properties that buyers are actually comparing.
+          </p>
+          <p>
+            My Ph.D. in business taught me to question what&apos;s behind the numbers.
+            Two homes on the same street can have similar square footage and very different
+            floor plans, light or renovation needs. Those differences matter when you decide
+            how much to offer or where to set a list price.
+          </p>
+          <p>
+            In Belmont, I represented the buyers of <Link href="/listings/26" className="underline underline-offset-4">2741 Waltham Cross St in 2023</Link>.
+            Three years later, I represented the sellers in the <Link href="/listings/29" className="underline underline-offset-4">2026 sale</Link>.
+          </p>
+          <Link href="/listings" className="inline-flex items-center gap-3 text-base font-medium text-[#745415] hover:underline">
+            Explore my transactions <ArrowRight size={18} />
+          </Link>
         </div>
-
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 w-full relative z-10">
-          <div className="max-w-3xl">
-            <ScrollReveal>
-              <p className="text-[#d4a012] text-xs uppercase tracking-[0.3em] mb-8">
-                About April Zhao
-              </p>
-              <h1 className="font-serif text-5xl md:text-6xl lg:text-7xl font-normal mb-8 leading-[1.1]">
-                Your Trusted Partner
-                <span className="block text-[#d4a012]">on the Journey Home</span>
-              </h1>
-              <div className="w-24 h-0.5 bg-[#d4a012]" />
-            </ScrollReveal>
-          </div>
-        </div>
-      </section>
-
-      {/* Main Content - Asymmetric Layout */}
-      <section className="py-24 bg-white">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8">
-          <div className="grid lg:grid-cols-12 gap-16 items-start">
-            {/* Left Column - Sticky Info */}
-            <div className="lg:col-span-4 lg:sticky lg:top-32">
-              <ScrollReveal>
-                <h2 className="font-serif text-2xl text-neutral-900 mb-2">
-                  April Zhao <span className="text-neutral-400">|</span> <span className="text-sm font-sans">DRE # 02157957</span>
-                </h2>
-
-                <p className="text-[#d4a012] text-sm font-medium tracking-wide mb-4">
-                  Expertise. Ethics. Excellence.
-                </p>
-
-                <p className="text-neutral-600 text-sm mb-6">
-                  Top 1% Real Estate Agents by Brokerage in 2025
-                </p>
-
-                <div className="mb-10">
-                  <BrokerageInfo />
-                </div>
-
-                <Link
-                  href="/contact"
-                  className="inline-block px-8 py-4 bg-[#d4a012] text-white text-xs font-medium uppercase tracking-[0.15em] hover:bg-[#b8890f] transition-all duration-300"
-                >
-                  Let&apos;s Connect
-                </Link>
-              </ScrollReveal>
-            </div>
-
-            {/* Right Column - Bio Content */}
-            <div className="lg:col-span-7 lg:col-start-6">
-              <ScrollReveal delay={100}>
-                <div className="space-y-6 text-neutral-600 text-lg leading-relaxed">
-                  <p>
-                    April has resided on the Peninsula and in San Francisco for over ten years, developing deep knowledge of local market dynamics and strong community insight. Holding a Ph.D. in business, she brings rigorous analytical training and strategic decision-making grounded in ethics and integrity, providing honest, intelligence-driven guidance and support her clients can trust.
-                  </p>
-                  <p>
-                    April advocates tirelessly for her clients at every stage of the process, ensuring they make confident, well-informed decisions. She is committed to delivering exceptional, attentive service tailored to each client&apos;s goals and consistently exceeding expectations to achieve the best possible outcomes.
-                  </p>
-                  <p className="text-neutral-900 font-medium">
-                    From A to Z, April is here to ensure your buying or selling journey is seamless, informed, and successful.
-                  </p>
-                </div>
-              </ScrollReveal>
-            </div>
-          </div>
-        </div>
-      </section>
-
+        <aside>
+          <h2 className="font-serif text-3xl">April Zhao</h2>
+          <p className="my-4 text-sm text-neutral-600">California DRE #02157957</p>
+          <BrokerageInfo />
+          <Link href="/contact" className="mt-8 inline-block bg-[#193631] px-6 py-4 text-sm font-medium text-white hover:bg-[#285248]">
+            Contact April
+          </Link>
+        </aside>
+      </div>
     </div>
   );
 }

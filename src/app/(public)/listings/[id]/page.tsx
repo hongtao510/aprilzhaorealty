@@ -1,3 +1,4 @@
+import ShareListing from "@/components/ShareListing";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -21,7 +22,7 @@ export async function generateMetadata({
   const listing = getListing(id);
   if (!listing) return {};
   return pageMetadata({
-    title: listing.address,
+    title: listing.soldDate ? `${listing.address} | Sold ${listing.soldDate}` : listing.address,
     description: `${listing.status === "sold" ? "Explore" : "View"} ${listing.address} in ${listing.city}: ${listing.bedrooms} beds, ${listing.bathrooms} baths, ${listing.sqft.toLocaleString()} sq ft.`,
     path: `/listings/${listing.id}`,
     image: listing.images[0],
@@ -43,7 +44,7 @@ export default async function ListingPage({
   return (
     <div className="bg-white">
       {/* Hero Image Section */}
-      <section className="relative h-[50vh] md:h-[65vh] bg-gradient-to-br from-zinc-300 to-zinc-400">
+      <section className="relative min-h-80 h-[50svh] md:h-[65svh] bg-gradient-to-br from-zinc-300 to-zinc-400">
         {listing.images[0] && (
           <Image
             src={listing.images[0]}
@@ -101,7 +102,7 @@ export default async function ListingPage({
         <div className="absolute bottom-0 left-0 right-0 z-10">
           <div className="max-w-7xl mx-auto px-6 lg:px-8 pb-10">
             <div className="max-w-3xl">
-              <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-white mb-3 leading-tight">
+              <h1 className="font-serif text-3xl md:text-4xl lg:text-5xl text-white mb-3 leading-tight">
                 {listing.address}
               </h1>
               <p className="text-lg md:text-xl text-white/80 flex items-center gap-2">
@@ -111,20 +112,23 @@ export default async function ListingPage({
                 </svg>
                 {listing.city}
               </p>
+              {listing.represented && (
+                <p className="mt-2 text-sm text-white">April represented the {listing.represented.toLowerCase()}</p>
+              )}
             </div>
           </div>
         </div>
       </section>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-6 lg:px-8 py-12 md:py-16">
+      <div className="max-w-7xl mx-auto px-6 lg:px-8 py-7 md:py-16">
         <div className="grid lg:grid-cols-3 gap-12 lg:gap-16">
           {/* Left Column - Main Content */}
           <div className="lg:col-span-2">
             {/* Price and Key Stats */}
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6 pb-8 mb-8 border-b border-zinc-100">
               <div>
-                <p className="text-3xl md:text-4xl font-bold text-[#166534]">
+                <p className="font-serif text-3xl md:text-4xl text-[#193631]">
                   {formatPrice(listing.price)}
                 </p>
                 {listing.status === "sold" && listing.soldDate && (
@@ -137,28 +141,23 @@ export default async function ListingPage({
                 )}
               </div>
 
-              {/* Property Stats Cards */}
-              <div className="flex flex-wrap gap-4 md:gap-6">
-                <div className="text-center px-5 py-3 bg-zinc-50 rounded-xl">
-                  <p className="text-2xl font-bold text-zinc-900">{listing.bedrooms}</p>
-                  <p className="text-xs text-zinc-500 uppercase tracking-wide mt-1">Beds</p>
-                </div>
-                <div className="text-center px-5 py-3 bg-zinc-50 rounded-xl">
-                  <p className="text-2xl font-bold text-zinc-900">{listing.bathrooms}</p>
-                  <p className="text-xs text-zinc-500 uppercase tracking-wide mt-1">Baths</p>
-                </div>
-                <div className="text-center px-5 py-3 bg-zinc-50 rounded-xl">
-                  <p className="text-2xl font-bold text-zinc-900">{listing.sqft.toLocaleString()}</p>
-                  <p className="text-xs text-zinc-500 uppercase tracking-wide mt-1">Sq Ft</p>
-                </div>
-                {listing.yearBuilt && (
-                  <div className="text-center px-5 py-3 bg-zinc-50 rounded-xl">
-                    <p className="text-2xl font-bold text-zinc-900">{listing.yearBuilt}</p>
-                    <p className="text-xs text-zinc-500 uppercase tracking-wide mt-1">Built</p>
+              <dl className="flex items-center justify-between gap-2 sm:justify-start sm:gap-7">
+                {[
+                  ["Beds", listing.bedrooms],
+                  ["Baths", listing.bathrooms],
+                  ["Sq ft", listing.sqft.toLocaleString("en-US")],
+                  ["Built", listing.yearBuilt],
+                ].map(([label, value]) => value != null && (
+                  <div key={label} className="flex flex-col-reverse text-center">
+                    <dt className="mt-1 text-xs uppercase text-zinc-600">{label}</dt>
+                    <dd className="text-xl font-medium text-zinc-900 sm:text-2xl">{value}</dd>
                   </div>
-                )}
-              </div>
+                ))}
+              </dl>
             </div>
+            <Link href={`/contact?listing=${listing.id}`} className="mb-8 block bg-[#193631] px-4 py-4 text-center font-medium text-white lg:hidden">
+              {listing.status === "sold" ? "Find a similar home" : "Ask about this home"}
+            </Link>
 
             {/* About Section */}
             <div className="mb-12">
@@ -317,45 +316,22 @@ export default async function ListingPage({
           {/* Right Column - Sidebar */}
           <div className="lg:col-span-1">
             <div className="sticky top-28 space-y-6">
-              {/* Agent Card */}
-              <div className="bg-gradient-to-br from-zinc-50 to-white rounded-2xl p-6 border border-zinc-100">
-                <div className="flex items-center gap-4 mb-5">
-                  <div className="w-16 h-16 bg-gradient-to-br from-[#86efac] to-[#0d9488] rounded-full flex items-center justify-center text-white text-xl font-bold">
-                    AZ
-                  </div>
-                  <div>
-                    <p className="font-bold text-lg text-zinc-900">April Zhao</p>
-                    <p className="text-xs text-[#d4a012] tracking-wide mb-1">Expertise. Ethics. Excellence.</p>
-                    <p className="text-xs text-neutral-500">{brokerage.name}</p>
-                  </div>
-                </div>
-                <p className="text-sm text-zinc-600 mb-6 leading-relaxed text-center">
-                  Interested in a similar property?
-                  <br />
-                  I&apos;d love to help.
-                </p>
-                <Link
-                  href="/contact"
-                  className="block w-full py-4 bg-[#166534] text-white font-semibold rounded-xl text-center hover:bg-[#14532d] transition-all duration-300 hover:shadow-lg hover:shadow-emerald-500/20"
-                >
-                  Contact April
+              <div className="border-t border-[#b58a35] py-6">
+                <p className="font-serif text-3xl">April Zhao</p>
+                <p className="mt-2 text-sm text-neutral-600">{brokerage.name} &middot; DRE #02157957</p>
+                <Link href={`/contact?listing=${listing.id}`} className="mt-6 hidden bg-[#193631] px-4 py-4 text-center font-medium text-white hover:bg-[#285248] lg:block">
+                  {listing.status === "sold" ? "Find a similar home" : "Ask about this home"}
                 </Link>
-                <a
-                  href="mailto:aprilcasf@gmail.com"
-                  className="block w-full py-3 mt-3 text-[#166534] font-medium text-center hover:bg-[#166534]/5 rounded-xl transition-colors text-sm"
-                >
+                <Link href="/contact?intent=sell" className="mt-5 block text-center text-sm underline underline-offset-4">
+                  Request a home valuation
+                </Link>
+                <a href="mailto:aprilcasf@gmail.com" className="mt-4 block text-center text-sm hover:underline">
                   aprilcasf@gmail.com
                 </a>
               </div>
 
-              {/* Quick Actions */}
               <div className="space-y-3">
-                <button className="w-full py-3.5 px-4 bg-white border-2 border-zinc-100 rounded-xl font-medium hover:border-[#86efac] hover:bg-[#86efac]/5 transition-all duration-300 flex items-center justify-center gap-3 text-zinc-700">
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-                  </svg>
-                  Share Listing
-                </button>
+                <ShareListing address={listing.address} />
                 {listing.videoLink && (
                   <a
                     href={listing.videoLink}

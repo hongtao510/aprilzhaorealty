@@ -7,6 +7,7 @@ export interface Listing {
   bathrooms: number;
   sqft: number;
   status: "active" | "contingent" | "sold" | "pending";
+  represented?: "Buyer" | "Seller";
   images: string[];
   description: string;
   yearBuilt?: number;

@@ -1,232 +1,62 @@
-"use client";
-
 import Link from "next/link";
-import Image from "next/image";
-import { getListings, formatPrice } from "@/lib/data";
-import ScrollReveal from "@/components/ScrollReveal";
+import PropertyGrid from "@/components/PropertyGrid";
+import { cityName, getListings } from "@/lib/data";
 
-export default function ListingsPage() {
-  const listings = getListings();
-  const marketListings = listings.filter(
-    (l) => l.status === "active" || l.status === "contingent" || l.status === "pending"
+type Params = Record<string, string | string[] | undefined>;
+
+export default async function ListingsPage({ searchParams }: { searchParams: Promise<Params> }) {
+  const params = await searchParams;
+  const all = getListings();
+  const cities = [...new Set(all.map(cityName))].sort();
+  const years = [...new Set(all.flatMap((home) => home.soldDate ? [home.soldDate.slice(-4)] : []))].sort().reverse();
+  const filters = [
+    { name: "city", label: "City", options: cities, placeholder: "All cities" },
+    { name: "year", label: "Year sold", options: years, placeholder: "All years" },
+    { name: "role", label: "April represented", options: ["Buyer", "Seller"], placeholder: "All roles" },
+  ];
+  const [city, year, role] = filters.map(({ name, options }) => {
+    const value = params[name];
+    return typeof value === "string" && options.includes(value) ? value : "";
+  });
+  const homes = all.filter((home) =>
+    (!city || cityName(home) === city) &&
+    (!year || home.soldDate?.endsWith(year)) &&
+    (!role || home.represented === role)
   );
-  const soldListings = listings.filter((l) => l.status === "sold");
+  const sections = [
+    { title: "For sale", records: homes.filter((home) => home.status === "active") },
+    { title: "Under contract", records: homes.filter((home) => home.status === "pending" || home.status === "contingent") },
+    { title: "Sold", records: homes.filter((home) => home.status === "sold") },
+  ];
 
   return (
-    <div className="bg-white">
-      {/* Hero Section - Elegant minimal */}
-      <section className="relative bg-[#eae6e1] py-24 md:py-32 border-b border-neutral-200">
-        {/* Subtle pattern */}
-        <div className="absolute inset-0 opacity-[0.03]">
-          <div className="absolute inset-0" style={{backgroundImage: 'radial-gradient(circle at 2px 2px, #1a1a1a 1px, transparent 0)', backgroundSize: '40px 40px'}} />
-        </div>
-
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 relative z-10">
-          <div className="max-w-3xl">
-            <h1 className="font-serif text-4xl md:text-5xl lg:text-6xl text-neutral-900 mb-6">
-              Property Portfolio
-            </h1>
-            <div className="w-20 h-0.5 bg-[#d4a012] mb-8" />
-            <p className="text-lg text-neutral-500 max-w-2xl leading-relaxed">
-              Explore my upcoming listings and featured closed transactions across the Bay Area.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <div className="max-w-7xl mx-auto px-6 lg:px-8 py-20">
-        {/* Active Listings Section */}
-        {marketListings.length > 0 && (
-          <section className="mb-24">
-            <ScrollReveal>
-              <div className="flex items-center gap-4 mb-12">
-                <div>
-                  <p className="text-[#d4a012] text-xs uppercase tracking-[0.3em] mb-2">Available Now</p>
-                  <h2 className="font-serif text-3xl text-neutral-900">
-                    Properties for Sale
-                  </h2>
-                </div>
-              </div>
-            </ScrollReveal>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {marketListings.map((listing, index) => (
-                <ScrollReveal key={listing.id} delay={index * 100}>
-                  <Link
-                    href={`/listings/${listing.id}`}
-                    className="group block"
-                  >
-                    <div className="aspect-[4/3] bg-neutral-100 relative overflow-hidden mb-6">
-                      {listing.images[0] ? (
-                        <Image
-                          src={listing.images[0]}
-                          alt={listing.address}
-                          fill
-                          className="object-cover object-[50%_10%] transition-transform duration-700 group-hover:scale-105"
-                        />
-                      ) : (
-                        <div className="absolute inset-0 flex flex-col items-center justify-center text-neutral-300">
-                          <svg className="w-16 h-16 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1h-2z" />
-                          </svg>
-                          <span className="text-xs uppercase tracking-[0.2em]">Coming Soon</span>
-                        </div>
-                      )}
-                      {/* Hover overlay with arrow */}
-                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-all duration-300 flex items-center justify-center">
-                        <div className="w-14 h-14 rounded-full bg-white/90 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 transform scale-75 group-hover:scale-100">
-                          <svg className="w-6 h-6 text-neutral-900" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                          </svg>
-                        </div>
-                      </div>
-
-                      {/* Status Badge */}
-                      <div className="absolute top-4 left-4">
-                        <span className="px-4 py-2 bg-[#d4a012] text-white text-xs uppercase tracking-[0.15em]">
-                          {listing.status === "contingent"
-                            ? "Contingent"
-                            : listing.status === "pending"
-                              ? "Pending"
-                              : listing.price > 0 || listing.mlsLink
-                                ? "For Sale"
-                                : "Coming Soon"}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div>
-                      {listing.price > 0 && (
-                        <p className="text-[#d4a012] text-xs uppercase tracking-[0.2em] mb-2">
-                          {formatPrice(listing.price)}
-                        </p>
-                      )}
-                      <h3 className="font-serif text-xl text-neutral-900 group-hover:text-[#d4a012] transition-colors mb-1">
-                        {listing.address}
-                      </h3>
-                      <p className="text-neutral-500 text-sm mb-4">{listing.city}</p>
-
-                      <div className="flex items-center gap-6 text-sm text-neutral-600">
-                        <span>{listing.bedrooms} Beds</span>
-                        <span>{listing.bathrooms} {listing.bathrooms === 1 ? "Bath" : "Baths"}</span>
-                        {listing.sqft > 0 && <span>{listing.sqft.toLocaleString()} Sqft</span>}
-                      </div>
-                    </div>
-                  </Link>
-                </ScrollReveal>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Sold Listings Section */}
-        <section>
-          <ScrollReveal>
-            <div className="flex items-center gap-4 mb-12">
-              <div>
-                <p className="text-[#d4a012] text-xs uppercase tracking-[0.3em] mb-2">Closed Transactions</p>
-                <h2 className="font-serif text-3xl text-neutral-900">
-                  Recently Sold Homes
-                </h2>
-              </div>
-            </div>
-          </ScrollReveal>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {soldListings.map((listing, index) => (
-              <ScrollReveal key={listing.id} delay={(index % 3) * 100}>
-                <Link
-                  href={`/listings/${listing.id}`}
-                  className="group block"
-                >
-                  <div className="aspect-[4/3] bg-neutral-100 relative overflow-hidden mb-6">
-                    {listing.images[0] && (
-                      <Image
-                        src={listing.images[0]}
-                        alt={listing.address}
-                        fill
-                        className="object-cover object-[50%_10%] transition-transform duration-700 group-hover:scale-105"
-                      />
-                    )}
-                    {/* Hover overlay with arrow */}
-                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-all duration-300 flex items-center justify-center">
-                      <div className="w-14 h-14 rounded-full bg-white/90 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 transform scale-75 group-hover:scale-100">
-                        <svg className="w-6 h-6 text-neutral-900" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                        </svg>
-                      </div>
-                    </div>
-
-                    {/* Status Badge */}
-                    <div className="absolute top-4 left-4">
-                      <span className="px-4 py-2 text-white text-xs uppercase tracking-[0.15em] bg-neutral-900">
-                        Sold
-                      </span>
-                    </div>
-
-                    {/* Price Tag */}
-                    <div className="absolute bottom-4 right-4">
-                      <span className="px-4 py-2 bg-white text-neutral-900 text-sm font-medium">
-                        {formatPrice(listing.price)}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div>
-                    <h3 className="font-serif text-xl text-neutral-900 group-hover:text-[#d4a012] transition-colors mb-1">
-                      {listing.address}
-                    </h3>
-                    <p className="text-neutral-500 text-sm mb-3">{listing.city}</p>
-
-                    {listing.soldDate && (
-                      <p className="text-xs text-neutral-400 uppercase tracking-wider mb-4">
-                        Sold {listing.soldDate}
-                      </p>
-                    )}
-
-                    <div className="flex items-center gap-6 text-sm text-neutral-600">
-                      <span>{listing.bedrooms} Beds</span>
-                      <span>{listing.bathrooms} {listing.bathrooms === 1 ? "Bath" : "Baths"}</span>
-                      <span>{listing.sqft.toLocaleString()} Sqft</span>
-                    </div>
-                  </div>
-                </Link>
-              </ScrollReveal>
-            ))}
-          </div>
-        </section>
+    <div className="mx-auto max-w-7xl px-6 py-8 lg:px-8 lg:py-16">
+      <h1 className="font-serif text-4xl sm:text-5xl">{city || "Bay Area"} properties</h1>
+      <div className="mt-5 flex flex-wrap gap-x-6 gap-y-3 text-sm font-medium text-[#745415]">
+        <Link href="/signup" className="underline underline-offset-4">Get listing alerts</Link>
+        <Link href="/contact?intent=sell" className="underline underline-offset-4">Request a home valuation</Link>
       </div>
-
-      {/* CTA Section */}
-      <section className="py-24 bg-[#eae6e1] relative overflow-hidden border-t border-neutral-200">
-        {/* Subtle pattern */}
-        <div className="absolute inset-0 opacity-[0.03]">
-          <div className="absolute inset-0" style={{backgroundImage: 'radial-gradient(circle at 2px 2px, #1a1a1a 1px, transparent 0)', backgroundSize: '40px 40px'}} />
-        </div>
-
-        <div className="max-w-4xl mx-auto px-6 lg:px-8 relative z-10 text-center">
-          <ScrollReveal>
-            <p className="text-[#d4a012] text-xs uppercase tracking-[0.3em] mb-6">Ready to Get Started?</p>
-            <h2 className="font-serif text-4xl md:text-5xl text-neutral-900 mb-6">
-              Let&apos;s Find Your Perfect Home
-            </h2>
-            <div className="w-20 h-0.5 bg-[#d4a012] mx-auto mb-8" />
-            <p className="text-neutral-500 mb-10 max-w-2xl mx-auto leading-relaxed">
-              Whether you&apos;re buying your first home, selling a property, or exploring investment opportunities, I&apos;m here to support you every step of the way.
-            </p>
-          </ScrollReveal>
-          <ScrollReveal delay={200}>
-            <div className="flex flex-wrap justify-center gap-4">
-              <Link
-                href="/contact"
-                className="px-10 py-4 bg-[#d4a012] text-white text-xs font-medium uppercase tracking-[0.15em] hover:bg-[#b8890f] transition-all duration-300"
-              >
-                Schedule a Free Consultation
-              </Link>
-            </div>
-          </ScrollReveal>
-        </div>
-      </section>
+      <form key={[city, year, role].join("-")} action="/listings" className="my-6 grid grid-cols-2 items-end gap-3 border-y border-neutral-200 py-4 sm:grid-cols-3 lg:grid-cols-[1fr_1fr_1fr_auto_auto]">
+        {filters.map(({ name, label, options, placeholder }, i) => (
+          <label className="min-w-0 text-sm font-medium first:col-span-2 sm:first:col-span-1" key={name}>
+            {label}
+            <select name={name} defaultValue={[city, year, role][i]} className="mt-1 block h-11 w-full border border-neutral-300 bg-white px-3 text-base font-normal">
+              <option value="">{placeholder}</option>
+              {options.map((value) => <option key={value}>{value}</option>)}
+            </select>
+          </label>
+        ))}
+        <button className="h-11 bg-[#193631] px-2 lg:px-7 text-sm font-medium text-white hover:bg-[#285248]" type="submit">Apply filters</button>
+        <Link href="/listings" className="p-2.5 text-center text-sm underline underline-offset-4">Reset</Link>
+      </form>
+      {role && <p className="mb-6 text-sm text-neutral-600">Only transactions with a confirmed {role.toLowerCase()} role are shown.</p>}
+      {homes.length === 0 && <p className="my-16">No properties match these filters. <Link className="underline" href="/listings">See all properties</Link></p>}
+      {sections.map(({ title, records }) => records.length > 0 && (
+        <section className="mb-16" key={title}>
+          <h2 className="mb-7 font-serif text-3xl">{title} ({records.length})</h2>
+          <PropertyGrid listings={records} />
+        </section>
+      ))}
     </div>
   );
 }

@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     template: "%s | April Zhao Realty",
   },
   description:
-    "Your trusted real estate partner in the San Francisco Bay Area. Expert guidance for buying and selling homes in San Jose, San Mateo, Belmont, Redwood City, and surrounding areas. Over $57M in sales volume.",
+    "Explore April Zhao's listings and recent sales in Belmont, San Mateo and across the San Francisco Peninsula. Request a home valuation or find your next home.",
   keywords: [
     "Bay Area real estate",
     "San Jose realtor",
@@ -54,7 +54,7 @@ export const metadata: Metadata = {
     siteName: "April Zhao Realty",
     title: "April Zhao | Bay Area Real Estate Agent",
     description:
-      "Your trusted real estate partner in the San Francisco Bay Area. Expert guidance for buying and selling homes with over $57M in sales volume.",
+      "Explore April Zhao's listings and recent sales in Belmont, San Mateo and across the San Francisco Peninsula.",
     images: [
       {
         url: "/images/neighborhoods/belmont.jpg",

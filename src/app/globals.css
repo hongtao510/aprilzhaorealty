@@ -26,7 +26,7 @@
   --color-gold-dark: var(--gold-dark);
   --color-warm-white: var(--warm-white);
   --font-sans: var(--font-inter);
-  --font-serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-serif: var(--font-playfair), Georgia, 'Times New Roman', serif;
 }
 
 /* Base styles */
@@ -40,7 +40,7 @@ body {
 
 /* Serif font for elegant headings */
 .font-serif {
-  font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  font-family: var(--font-playfair), Georgia, 'Times New Roman', serif;
 }
 
 /* Improved selection color */
