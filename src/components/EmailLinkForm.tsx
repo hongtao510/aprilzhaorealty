@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useImperativeHandle, useState, type FormEvent, type Ref } from "react";
+import { isEmailAddress } from "@/lib/email-address";
 import { ArrowRight, MailCheck } from "lucide-react";
 import Link, { useLanguage } from "@/components/LocalLink";
 import type { Preferences } from "@/lib/alert-preferences";
@@ -8,17 +9,21 @@ import type { Preferences } from "@/lib/alert-preferences";
 export const actionStyle = "flex min-h-12 w-full items-center justify-center gap-3 bg-[#193631] px-4 py-3 text-sm font-semibold text-white hover:bg-[#285248] disabled:opacity-50";
 const field = "mt-2 block w-full border border-neutral-300 bg-white px-3 py-3 text-base font-normal";
 
-export default function EmailLinkForm({ preferences, initialEmail = "", onBack }: {
+export type EmailDraft = { email: string; name: string; consent: boolean; sent: boolean; resendAfter: number };
+
+export default function EmailLinkForm({ preferences, initialEmail = "", onBack, draft, draftRef }: {
   preferences?: Preferences; initialEmail?: string; onBack?: () => void;
+  draft?: EmailDraft; draftRef?: Ref<EmailDraft>;
 }) {
   const { zh, t } = useLanguage();
-  const [email, setEmail] = useState(initialEmail);
-  const [name, setName] = useState("");
-  const [consent, setConsent] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [email, setEmail] = useState(draft?.email ?? initialEmail);
+  const [name, setName] = useState(draft?.name ?? "");
+  const [consent, setConsent] = useState(draft?.consent ?? false);
+  const [sent, setSent] = useState(draft?.sent ?? false);
   const [busy, setBusy] = useState(false);
-  const [wait, setWait] = useState(0);
+  const [wait, setWait] = useState(() => draft ? Math.max(0, Math.ceil((draft.resendAfter - Date.now()) / 1000)) : 0);
   const [error, setError] = useState("");
+  useImperativeHandle(draftRef, () => ({ email, name, consent, sent, resendAfter: Date.now() + wait * 1000 }));
 
   useEffect(() => {
     if (!wait) return;
@@ -29,6 +34,11 @@ export default function EmailLinkForm({ preferences, initialEmail = "", onBack }
   async function send(e: FormEvent) {
     e.preventDefault();
     if (busy || wait > 0) return;
+    const invalidEmail = t("Enter a valid email address, such as you@example.com.", "请输入完整的邮箱地址，例如 you@example.com。");
+    if (!isEmailAddress(email.trim())) {
+      setError(invalidEmail);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -37,6 +47,11 @@ export default function EmailLinkForm({ preferences, initialEmail = "", onBack }
         body: JSON.stringify({ action: preferences ? "subscribe" : "login", email, fullName: name, consent, preferences, locale: zh ? "zh" : "en" }),
         signal: AbortSignal.timeout(20000),
       });
+      if (res.status === 400) {
+        const data = await res.json().catch(() => null);
+        setError(data?.error === "invalid_email" ? invalidEmail : t("Check the details you entered.", "请检查填写的信息。"));
+        return;
+      }
       if (res.status === 429) {
         setError(t("Too many requests. Please wait before trying again.", "发送次数过多，请稍后再试。"));
         return;
@@ -66,7 +81,7 @@ export default function EmailLinkForm({ preferences, initialEmail = "", onBack }
       ) : (
         <>
           <label className="block font-medium">{t("Email", "电子邮箱")}
-            <input type="email" autoComplete="email" required maxLength={254} disabled={busy} readOnly={!!initialEmail && !!preferences} value={email} onChange={e => setEmail(e.target.value)} className={field} placeholder="you@example.com" />
+            <input type="email" autoComplete="email" required maxLength={254} disabled={busy} readOnly={!!initialEmail && !!preferences} value={email} onChange={e => { setEmail(e.target.value); setError(""); }} className={field} placeholder="you@example.com" />
           </label>
           {preferences && <>
             <label className="block font-medium">{t("Name (optional)", "姓名（选填）")}

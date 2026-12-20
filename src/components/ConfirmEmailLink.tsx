@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { MailCheck } from "lucide-react";
 import { localPath, translator } from "@/lib/language";
 import type { Preferences } from "@/lib/alert-preferences";
@@ -9,45 +9,59 @@ import { actionStyle } from "./EmailLinkForm";
 
 type Preview = { email: string; preferences: Preferences | null };
 
-async function request(action: "preview" | "confirm", token: string) {
+async function request(action: "preview" | "confirm", token: string, signal?: AbortSignal) {
   return fetch("/api/auth/email-link", {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action, token }), signal: AbortSignal.timeout(25000),
+    body: JSON.stringify({ action, token }),
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(25000)]) : AbortSignal.timeout(25000),
   });
 }
 
+function subscribeToHash(changed: () => void) {
+  window.addEventListener("hashchange", changed);
+  return () => window.removeEventListener("hashchange", changed);
+}
+
+const currentToken = () => location.hash.slice(1);
+
 export default function ConfirmEmailLink({ zh = false }: { zh?: boolean }) {
+  const token = useSyncExternalStore(subscribeToHash, currentToken, () => null);
+  const [attempt, setAttempt] = useState(0);
+  return <LinkReview key={token + ":" + attempt} token={token} zh={zh} retry={() => setAttempt(n => n + 1)} />;
+}
+
+function LinkReview({ token, zh, retry }: { token: string | null; zh: boolean; retry: () => void }) {
   const t = translator(zh);
   const [preview, setPreview] = useState<Preview>();
-  const [token, setToken] = useState("");
   const [failure, setFailure] = useState<"expired" | "unavailable">();
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    const key = location.hash.slice(1);
-    let mounted = true;
+    const controller = new AbortController();
     async function load() {
-      if (!/^[a-f0-9]{64}$/.test(key)) return setFailure("expired");
+      if (token === null) return;
+      if (!/^[a-f0-9]{64}$/.test(token)) return setFailure("expired");
       try {
-        const res = await request("preview", key);
-        if (!mounted) return;
+        const res = await request("preview", token, controller.signal);
+        if (controller.signal.aborted) return;
         if (!res.ok) return setFailure(res.status === 410 ? "expired" : "unavailable");
-        setToken(key);
         setPreview(await res.json());
       } catch {
-        if (mounted) setFailure("unavailable");
+        if (!controller.signal.aborted) setFailure("unavailable");
       }
     }
     void load();
-    return () => { mounted = false; };
-  }, []);
+    return () => controller.abort();
+  }, [token]);
 
   async function confirm() {
+    if (!token || token !== currentToken() || busy) return;
     setBusy(true);
     try {
       const res = await request("confirm", token);
       if (!res.ok) return setFailure(res.status === 410 ? "expired" : "unavailable");
       const { destination } = await res.json();
+      if (currentToken() !== token) return;
       window.location.replace(destination === "/admin" ? destination : localPath(destination, zh));
     } catch {
       setFailure("unavailable");
@@ -63,7 +77,8 @@ export default function ConfirmEmailLink({ zh = false }: { zh?: boolean }) {
         <h1 className="font-serif text-3xl">{failure === "expired"
           ? t("Link expired or already used", "链接已过期或已使用")
           : t("Unable to confirm right now", "暂时无法完成确认")}</h1>
-        <a href={localPath("/signup", zh)} className={actionStyle}>{t("Request a new subscription link", "重新申请订阅链接")}</a>
+        {failure === "unavailable" && <button className={actionStyle} onClick={retry}>{t("Try this link again", "重试当前链接")}</button>}
+        <a href={localPath("/signup", zh)} className={failure === "expired" ? actionStyle : "block underline"}>{t("Request a new subscription link", "重新申请订阅链接")}</a>
         <a href={localPath("/login", zh)} className="block underline">{t("Request a sign-in link", "重新申请登录链接")}</a>
       </> : !preview ? <p role="status">{t("Checking your link...", "正在检查链接…")}</p> : <>
         <MailCheck size={32} />

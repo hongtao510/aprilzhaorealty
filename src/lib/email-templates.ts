@@ -106,9 +106,10 @@ export function buildSubscriberDigestHtml(
   listings: DigestListing[],
   siteUrl: string,
   zh = false,
+  listingDate = new Date(),
 ): string {
   const fmt = (n: number) => new Intl.NumberFormat("en-US").format(n);
-  const today = new Date().toLocaleDateString(zh ? "zh-CN" : "en-US", {
+  const today = listingDate.toLocaleDateString(zh ? "zh-CN" : "en-US", {
     timeZone: "America/Los_Angeles",
     weekday: "long",
     year: "numeric",
@@ -191,7 +192,7 @@ export function buildSubscriberDigestHtml(
       <td style="padding:20px 20px 0;">
         <p style="font-size:14px;color:#333;margin:0 0 12px;">${greeting}</p>
         <p style="font-size:14px;color:#666;margin:0 0 4px;">
-          ${zh ? `今天有 ${listings.length} 套新房源符合您的条件。` : `${listings.length} new listing${listings.length !== 1 ? "s" : ""} matched your preferences today.`}
+          ${zh ? `${listings.length} 套新房源符合您的条件。` : `${listings.length} new listing${listings.length !== 1 ? "s" : ""} matched your preferences.`}
         </p>
       </td>
     </tr>

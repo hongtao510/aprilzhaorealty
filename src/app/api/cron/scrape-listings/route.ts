@@ -6,24 +6,20 @@ import { isAuthorizedCronRequest } from "@/lib/cron-auth";
 import { citiesSafeToStaleMark } from "@/lib/listing-scrape-policy";
 import { buildListingUpsertRow } from "@/lib/listing-upsert";
 import { fillMissingListingPhotos } from "@/lib/listing-photos";
-import { buildSubscriberDigestHtml, type DigestListing, escapeHtml } from "@/lib/email-templates";
-import {
-  PRICE_RANGE_BUCKETS,
-  SQFT_RANGE_BUCKETS,
-  valueInAnyRange,
-} from "@/lib/filter-ranges";
+import { escapeHtml } from "@/lib/email-templates";
+import { sendSubscriberDigests } from "@/lib/listing-alert-delivery";
 
-// Hobby plan max is 60s; scraping 12 cities needs ~30s
+// Hobby plan max is 60s; scraping six cities needs ~30s
 export const maxDuration = 60;
 
 /**
  * GET /api/cron/scrape-listings
  *
  * Daily cron job that scrapes active for-sale listings from Redfin
- * across all 12 featured cities. Upserts into Supabase and marks
+ * across all six featured cities. Upserts into Supabase and marks
  * new listings (not seen before) with is_new = true.
  *
- * Called by Vercel Cron daily at 7am PT (14:00 UTC).
+ * Called by Vercel Cron daily at 15:00 UTC.
  */
 export async function GET(request: NextRequest) {
   const startedAt = Date.now();
@@ -45,18 +41,24 @@ export async function GET(request: NextRequest) {
   let emailFailed = false;
   log("Starting daily listing scrape...");
 
-  // 1. Mark all existing listings as not new (they were new yesterday)
-  const { error: resetError } = await supabase
-    .from("redfin_listings")
-    .update({ is_new: false })
-    .eq("is_new", true);
+  const cityResults = await scrapeAllCities(log);
+  const successfulCities = cityResults.filter(result => result.success);
+  const failedCities = cityResults.filter(result => !result.success).map(result => result.city);
 
-  if (resetError) {
-    log(`Warning: failed to reset is_new flags: ${resetError.message}`);
+  // Preserve last known inventory when the feed is down or no rows could be parsed.
+  if (!successfulCities.some(city => city.listings.length > 0)) {
+    log("No usable inventory returned; skipping listing changes");
+    return NextResponse.json({
+      success: false, logs, summary: {
+        cities_scraped: successfulCities.length, failed_cities: failedCities,
+        errors: failedCities.length || 1, total_listings: 0, new_listings: 0, updated_listings: 0,
+      },
+    }, { status: 502 });
   }
 
-  // 2. Scrape all cities
-  const cityResults = await scrapeAllCities(log);
+  const { error: resetError } = await supabase.from("redfin_listings")
+    .update({ is_new: false }).eq("is_new", true);
+  if (resetError) return NextResponse.json({ success: false, error: "Could not reset listing flags", logs }, { status: 500 });
 
   // 3. Batch upsert listings into Supabase
   //    Old approach did individual SELECT+INSERT/UPDATE per listing (~1000 queries)
@@ -68,7 +70,7 @@ export async function GET(request: NextRequest) {
   // Flatten and deduplicate scraped listings (overlapping city bounding boxes
   // can return the same listing twice)
   const seen = new Set<string>();
-  const allListings = cityResults.flatMap(({ listings }) => listings).filter((l) => {
+  const allListings = successfulCities.flatMap(({ listings }) => listings).filter((l) => {
     if (!l.redfin_url || seen.has(l.redfin_url)) return false;
     seen.add(l.redfin_url);
     return true;
@@ -177,7 +179,6 @@ export async function GET(request: NextRequest) {
   if (totalNew > 0) {
     try {
       await sendNewListingsEmail(totalNew, log);
-
     } catch (err) {
       emailFailed = true;
       log(`Email failed: ${err instanceof Error ? err.message : String(err)}`);
@@ -186,25 +187,25 @@ export async function GET(request: NextRequest) {
     log("No new listings today — skipping email");
   }
 
-  // 7. Fan out personalized digests to subscribed users
-  if (totalNew > 0) {
-    try {
-      await sendSubscriberDigests(log);
-    } catch (err) {
-      emailFailed = true;
-      log(`Subscriber fan-out failed: ${err instanceof Error ? err.message : String(err)}`);
-    }
+  // A quiet day can still have a backlog from a prior mail outage.
+  try {
+    await sendSubscriberDigests(supabase, log);
+  } catch (err) {
+    emailFailed = true;
+    log(`Subscriber fan-out failed: ${err instanceof Error ? err.message : String(err)}`);
   }
 
   const summary = {
     new_listings: totalNew,
     updated_listings: totalUpdated,
-    errors: totalErrors,
-    cities_scraped: cityResults.length,
+    errors: totalErrors + failedCities.length,
+    cities_scraped: successfulCities.length,
+    failed_cities: failedCities,
     total_listings: cityResults.reduce((sum, r) => sum + r.listings.length, 0),
   };
 
-  return NextResponse.json({ success: !emailFailed, summary, logs }, { status: emailFailed ? 502 : 200 });
+  const success = !emailFailed && summary.errors === 0;
+  return NextResponse.json({ success, summary, logs }, { status: success ? 200 : 502 });
 }
 
 /**
@@ -376,125 +377,4 @@ async function sendNewListingsEmail(
 
   if (sent.error || !sent.data?.id) throw new Error("Admin email not accepted");
   log("Admin email accepted by provider");
-}
-
-/**
- * Fan out a personalized, city-filtered digest to every user who has at least
- * one entry in profiles.newsletter_cities. One email per user via Resend batch.
- */
-async function sendSubscriberDigests(log: (msg: string) => void) {
-  const supabase = createAdminClient();
-
-  const fetchSubscribers = (offset: number) => supabase.from("profiles")
-    .select("id, email, full_name, newsletter_locale, newsletter_cities, unsubscribe_token, filter_property_types, filter_price_ranges, filter_sqft_ranges, filter_min_beds, filter_min_baths")
-    .eq("newsletter_approved", true)
-    .eq("newsletter_paused", false)
-    .neq("newsletter_cities", "{}")
-    .order("id")
-    .range(offset, offset + 499);
-
-  const subscribers = [];
-  for (;;) {
-    const { data, error } = await fetchSubscribers(subscribers.length);
-    if (error) throw new Error("Subscriber query failed");
-    subscribers.push(...data);
-    if (data.length < 500) break;
-  }
-  if (!subscribers.length) {
-    log("No approved subscribers to email");
-    return;
-  }
-
-  const { data: newListings, error: listErr } = await supabase
-    .from("redfin_listings")
-    .select("redfin_url, address, city, zip, price, beds, baths, sqft, year_built, days_on_market, image_url, property_type")
-    .eq("is_new", true).eq("status", "active");
-
-  if (listErr) throw new Error("Could not fetch subscriber listings");
-  if (!newListings?.length) {
-    log("No new listings to fan out");
-    return;
-  }
-
-  // Cast once — property_type isn't in DigestListing but we use it for
-  // filtering before passing to the template.
-  type ListingWithType = DigestListing & { property_type: string | null };
-  const allNew = (newListings ?? []) as ListingWithType[];
-
-  const byCity: Record<string, ListingWithType[]> = {};
-  for (const l of allNew) {
-    (byCity[l.city] ??= []).push(l);
-  }
-
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://aprilzhaohome.com";
-  const resend = new Resend(process.env.RESEND_API_KEY);
-
-  type BatchItem = {
-    from: string;
-    to: string[];
-    subject: string;
-    html: string;
-    headers: Record<string, string>;
-  };
-
-  const batch: BatchItem[] = [];
-  for (const user of subscribers) {
-    const cities = (user.newsletter_cities ?? []) as string[];
-    const cityListings = cities.flatMap((c) => byCity[c] ?? []);
-
-    // Apply per-user property filters (all AND'd; empty = no limit)
-    const allowedTypes = (user.filter_property_types ?? []) as string[];
-    const priceRanges = (user.filter_price_ranges ?? []) as string[];
-    const sqftRanges = (user.filter_sqft_ranges ?? []) as string[];
-    const minBeds = user.filter_min_beds as number | null;
-    const minBaths = user.filter_min_baths as number | null;
-
-    const userListings: DigestListing[] = cityListings.filter((l) => {
-      if (allowedTypes.length > 0) {
-        if (!l.property_type || !allowedTypes.includes(l.property_type)) return false;
-      }
-      if (!valueInAnyRange(l.price, priceRanges, PRICE_RANGE_BUCKETS)) return false;
-      if (!valueInAnyRange(l.sqft, sqftRanges, SQFT_RANGE_BUCKETS)) return false;
-      if (minBeds != null && (l.beds == null || l.beds < minBeds)) return false;
-      if (minBaths != null && (l.baths == null || l.baths < minBaths)) return false;
-      return true;
-    });
-
-    if (userListings.length === 0) continue;
-
-    const zh = user.newsletter_locale === "zh";
-    const unsubscribeUrl = `${siteUrl}/api/newsletter/unsubscribe?token=${encodeURIComponent(user.unsubscribe_token)}`;
-    batch.push({
-      from: "April Zhao Realty <noreply@aprilzhaohome.com>",
-      to: [user.email],
-      subject: zh ? `今天有 ${userListings.length} 套新房源符合您的条件` : `${userListings.length} new listing${userListings.length !== 1 ? "s" : ""} in your cities`,
-      html: buildSubscriberDigestHtml(
-        { email: user.email, full_name: user.full_name, unsubscribe_token: user.unsubscribe_token },
-        userListings,
-        siteUrl, zh,
-      ),
-      headers: {
-        "List-Unsubscribe": `<${unsubscribeUrl}>`,
-        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-      },
-    });
-  }
-
-  log(`Fanning out to ${batch.length} subscriber${batch.length !== 1 ? "s" : ""}...`);
-
-  // Resend batch API accepts up to 100 emails per call
-  let accepted = 0;
-  for (let i = 0; i < batch.length; i += 100) {
-    const chunk = batch.slice(i, i + 100);
-    try {
-      const sent = await resend.batch.send(chunk);
-      if (sent.error) throw new Error(sent.error.name);
-      accepted += sent.data.data.filter(item => item.id).length;
-    } catch (err) {
-      log(`Batch send failed (${i}): ${err instanceof Error ? err.message : String(err)}`);
-    }
-  }
-
-  log(`Provider accepted ${accepted} of ${batch.length} subscriber emails`);
-  if (accepted !== batch.length) throw new Error("Some subscriber emails were not accepted");
 }

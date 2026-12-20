@@ -125,7 +125,7 @@ function LoginForm() {
             <p className="text-neutral-500 text-sm">
               {showReset
                 ? t("Enter your email to receive a password reset link.", "请输入邮箱以接收密码重置链接。")
-                : t("Sign in to access your materials and messages.", "登录后查看您的资料和消息。")}
+                : t("Sign in to manage your listing alerts and view matching homes.", "登录后管理房源订阅，查看符合条件的房源。")}
             </p>
           </div>
 

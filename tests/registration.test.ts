@@ -4,6 +4,14 @@ import { emptyPreferences, parsePreferences, preferenceColumns } from "../src/li
 import { emailLinkMessage, issueToken, tokenDigest } from "../src/lib/email-links";
 import { buildSubscriberDigestHtml } from "../src/lib/email-templates";
 import { PRICE_RANGE_BUCKETS, valueInAnyRange } from "../src/lib/filter-ranges";
+import { isEmailAddress } from "../src/lib/email-address";
+
+test("email field and server require a complete address", () => {
+  for (const value of ["bad@bad", "a..b@example.com", "x@y..com", "x@-domain.com", "a@b@c.com", "x@.com"]) {
+    assert.equal(isEmailAddress(value), false, value);
+  }
+  assert.ok(isEmailAddress("buyer+alerts@sub.example.com"));
+});
 
 test("a home at a budget boundary belongs only to the higher tier", () => {
   assert.equal(valueInAnyRange(1_000_000, ["0-1m"], PRICE_RANGE_BUCKETS), false);

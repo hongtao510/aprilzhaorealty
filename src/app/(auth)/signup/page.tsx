@@ -1,18 +1,50 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import LanguageSwitch from "@/components/LanguageSwitch";
 import Link, { useLanguage } from "@/components/LocalLink";
 import AlertFilters from "@/components/AlertFilters";
-import EmailLinkForm, { actionStyle } from "@/components/EmailLinkForm";
-import { emptyPreferences } from "@/lib/alert-preferences";
+import EmailLinkForm, { actionStyle, type EmailDraft } from "@/components/EmailLinkForm";
+import { emptyPreferences, parsePreferences } from "@/lib/alert-preferences";
+
+const draftKey = "listing-alerts:language-switch";
 
 export default function SignupPage() {
-  const { t } = useLanguage();
+  const { t, zh } = useLanguage();
   const [prefs, setPrefs] = useState(emptyPreferences);
   const [second, setSecond] = useState(false);
   const [invalid, setInvalid] = useState(false);
+  const form = useRef<EmailDraft>(null);
+  const [draft, setDraft] = useState<EmailDraft>();
+
+  // The language routes use different root layouts. Pass a one-use draft across the reload.
+  function remember() {
+    try {
+      sessionStorage.setItem(draftKey, JSON.stringify({
+        zh: !zh, expires: Date.now() + 60_000, prefs, second, form: form.current,
+      }));
+    } catch { /* Storage can be unavailable in private browsing. */ }
+  }
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      try {
+        const raw = sessionStorage.getItem(draftKey);
+        if (!raw) return;
+        sessionStorage.removeItem(draftKey);
+        const saved = JSON.parse(raw);
+        const restored = parsePreferences(saved.prefs, true);
+        if (saved.zh !== zh || !(saved.expires > Date.now()) || !restored) return;
+        setPrefs(restored);
+        setSecond(saved.second === true && restored.cities.length > 0);
+        if (typeof saved.form?.email === "string" && typeof saved.form.name === "string") {
+          setDraft(saved.form);
+        }
+      } catch { /* A missing or malformed draft should never block signup. */ }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [zh]);
 
   function changeStep(next: boolean) {
     if (next && !prefs.cities.length) setInvalid(true);
@@ -25,7 +57,7 @@ export default function SignupPage() {
       <header className="border-b border-neutral-200">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5">
           <Link href="/" className="font-serif text-2xl"><span className="text-[#916910]">April</span> Zhao</Link>
-          <LanguageSwitch />
+          <LanguageSwitch onSwitch={remember} />
         </div>
       </header>
       <main className="mx-auto w-full max-w-2xl px-5 py-8 sm:px-8 sm:py-12">
@@ -46,7 +78,7 @@ export default function SignupPage() {
           </button>
         </div>
         <div hidden={!second}>
-          <EmailLinkForm preferences={prefs} onBack={() => changeStep(false)} />
+          <EmailLinkForm key={draft ? "restored" : "new"} draftRef={form} draft={draft} preferences={prefs} onBack={() => changeStep(false)} />
         </div>
         <p className="mt-6 text-center text-sm">{t("Already registered? ", "已有账户？")}<Link href="/login" className="underline">{t("Sign in", "登录")}</Link></p>
       </main>

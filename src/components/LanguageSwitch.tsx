@@ -5,7 +5,9 @@ import { Suspense } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { englishPath, isChinese, localPath } from "@/lib/language";
 
-function SwitchLink({ query = "" }: { query?: string }) {
+type SwitchProps = { onSwitch?: () => void };
+
+function SwitchLink({ query = "", onSwitch }: SwitchProps & { query?: string }) {
   const path = usePathname();
   const zh = isChinese(path);
   const target = localPath(englishPath(path), !zh);
@@ -13,6 +15,9 @@ function SwitchLink({ query = "" }: { query?: string }) {
 
   return (
     <a
+      onClick={event => {
+        if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) onSwitch?.();
+      }}
       href={query ? target + "?" + query : target}
       lang={language}
       hrefLang={language}
@@ -24,14 +29,14 @@ function SwitchLink({ query = "" }: { query?: string }) {
   );
 }
 
-function SwitchWithQuery() {
-  return <SwitchLink query={useSearchParams().toString()} />;
+function SwitchWithQuery(props: SwitchProps) {
+  return <SwitchLink {...props} query={useSearchParams().toString()} />;
 }
 
-export default function LanguageSwitch() {
+export default function LanguageSwitch(props: SwitchProps) {
   return (
-    <Suspense fallback={<SwitchLink />}>
-      <SwitchWithQuery />
+    <Suspense fallback={<SwitchLink {...props} />}>
+      <SwitchWithQuery {...props} />
     </Suspense>
   );
 }

@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
+import { isEmailAddress } from "@/lib/email-address";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
+import { createServerClient } from "@supabase/ssr";
 import { checkRateLimit, requestClientIp } from "@/lib/rate-limit";
-import { parsePreferences, preferenceColumns } from "@/lib/alert-preferences";
+import { parsePreferences } from "@/lib/alert-preferences";
 import { emailLinkMessage, issueToken, tokenDigest } from "@/lib/email-links";
 
 function reply(status: number, body: object = {}) {
@@ -28,7 +29,8 @@ export async function POST(request: NextRequest) {
       const zh = input.locale === "zh";
       const subscribe = input.action === "subscribe";
       const prefs = subscribe ? parsePreferences(input.preferences) : null;
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || fullName.length > 100 ||
+      if (!isEmailAddress(email)) return reply(400, { error: "invalid_email" });
+      if (fullName.length > 100 ||
         (subscribe && (!prefs || input.consent !== true))) return reply(400);
       if (!await checkRateLimit({ scope: "link-cooldown", identifier: email, maxRequests: 1, windowSeconds: 60 }) ||
         !await checkRateLimit({ scope: "link-email", identifier: email, maxRequests: 5, windowSeconds: 3600 })) return reply(429);
@@ -63,11 +65,8 @@ export async function POST(request: NextRequest) {
     if (typeof input.token !== "string" || !/^[a-f0-9]{64}$/.test(input.token)) return reply(410);
     const digest = tokenDigest(input.token);
     const now = new Date().toISOString();
-    const fields = "email, full_name, preferences, locale";
-    // The conditional delete is atomic. Two concurrent clicks cannot both sign in.
-    const result = input.action === "preview"
-      ? await admin.from("email_link_requests").select(fields).eq("token_digest", digest).gt("expires_at", now).maybeSingle()
-      : await admin.from("email_link_requests").delete().eq("token_digest", digest).gt("expires_at", now).select(fields).maybeSingle();
+    const result = await admin.from("email_link_requests").select("email,preferences")
+      .eq("token_digest", digest).gt("expires_at", now).maybeSingle();
     if (result.error) return reply(503);
     const pending = result.data;
     if (!pending) return reply(410);
@@ -78,25 +77,32 @@ export async function POST(request: NextRequest) {
     // Only after the mailbox owner confirms, create or sign in the Supabase account.
     const link = await admin.auth.admin.generateLink({ type: "magiclink", email: pending.email });
     if (link.error || !link.data.properties?.hashed_token) return reply(503);
-    const supabase = await createClient();
+    // Stage the session on a private response until the one-use database transaction succeeds.
+    const session = new NextResponse();
+    const supabase = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      { cookies: {
+        getAll: () => request.cookies.getAll(),
+        setAll: values => values.forEach(({ name, value, options }) => session.cookies.set(name, value, options)),
+      } },
+    );
     const { data, error } = await supabase.auth.verifyOtp({
       type: "email", token_hash: link.data.properties.hashed_token,
     });
     if (error || !data.session || !data.user || data.user.email?.toLowerCase() !== pending.email) return reply(503);
-    const user = data.user;
-    const profile = await admin.from("profiles").select("role,full_name,email,newsletter_paused")
-      .eq("id", user.id).single();
-    if (profile.error || profile.data.email.toLowerCase() !== pending.email) return reply(503);
-    if (!prefs) return reply(200, { destination: profile.data.role === "admin" ? "/admin" : "/portal" });
-    if (profile.data.newsletter_paused) return reply(200, { destination: "/portal?status=paused" });
-
-    const updated = await admin.from("profiles").update({
-      ...preferenceColumns(prefs),
-      ...(!profile.data.full_name && pending.full_name ? { full_name: pending.full_name } : {}),
-      newsletter_approved: true, newsletter_verified_at: now, newsletter_locale: pending.locale,
-    }).eq("id", user.id).eq("newsletter_paused", false).select("id").single();
-    if (updated.error) return reply(503);
-    return reply(200, { destination: "/portal/listings?welcome=1" });
+    const finished = await admin.rpc("finish_email_link", {
+      p_digest: digest, p_user: data.user.id, p_email: pending.email,
+    });
+    if (finished.error) return reply(503);
+    if (finished.data === "expired") return reply(410);
+    const destinations: Record<string, string> = {
+      admin: "/admin", portal: "/portal", paused: "/portal?status=paused", subscribed: "/portal/listings?welcome=1",
+    };
+    const destination = destinations[finished.data];
+    if (!destination) return reply(503);
+    const response = reply(200, { destination });
+    for (const cookie of session.cookies.getAll()) response.cookies.set(cookie);
+    return response;
   } catch {
     console.error("Email link operation failed", input.action);
     return reply(503);
