@@ -95,10 +95,12 @@ export const siteMetadata: Metadata = {
 
 export default function SiteDocument({
   zh = false,
+  privatePage = false,
   children,
 }: Readonly<{
   children: React.ReactNode;
   zh?: boolean;
+  privatePage?: boolean;
 }>) {
   return (
     <html lang={zh ? "zh-Hans" : "en"}>
@@ -106,10 +108,12 @@ export default function SiteDocument({
         className={`${inter.variable} ${playfair.variable} font-sans antialiased min-h-screen flex flex-col bg-white`}
       >
         <meta name="theme-color" content="#d4a012" />
-        <AgentStructuredData />
-        <GoogleAnalytics />
-        <AuthProvider>{children}</AuthProvider>
-        <Analytics />
+        {privatePage ? children : <>
+          <AgentStructuredData />
+          <GoogleAnalytics />
+          <AuthProvider>{children}</AuthProvider>
+          <Analytics />
+        </>}
       </body>
     </html>
   );

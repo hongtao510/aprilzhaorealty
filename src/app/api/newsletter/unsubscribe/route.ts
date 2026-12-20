@@ -3,24 +3,30 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-async function handleUnsubscribe(token: string | null) {
+async function handleUnsubscribe(request: NextRequest) {
+  const token = request.nextUrl.searchParams.get("token");
+  const zh = request.nextUrl.searchParams.get("lang") === "zh";
   const tokenValid = !!token && UUID_RE.test(token);
+  let failed = false;
 
   if (tokenValid) {
     const supabase = createAdminClient();
     // Idempotent: set to empty array regardless of current state
-    await supabase
+    const { error } = await supabase
       .from("profiles")
       .update({ newsletter_cities: [] })
       .eq("unsubscribe_token", token);
+    failed = !!error;
   }
 
   // Always render the same page so token existence isn't leaked
+  const heading = failed ? (zh ? "退订未完成" : "Could not unsubscribe")
+    : (zh ? "已退订房源邮件" : "You've been unsubscribed");
   const html = `<!doctype html>
-<html lang="en">
+<html lang="${zh ? "zh-CN" : "en"}">
 <head>
 <meta charset="utf-8" />
-<title>Unsubscribed — April Zhao Realty</title>
+<title>${heading} | April Zhao Realty</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <style>
   body { margin:0; padding:0; background:#f5f5f0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; }
@@ -34,24 +40,25 @@ async function handleUnsubscribe(token: string | null) {
 <body>
   <div class="wrap">
     <p class="eyebrow">April Zhao Realty</p>
-    <h1>You've been unsubscribed</h1>
-    <p>You'll no longer receive new-listing emails from us.</p>
-    <p>Changed your mind? <a href="/login">Sign in</a> and pick the cities you want to hear about.</p>
+    <h1>${heading}</h1>
+    <p>${failed ? (zh ? "请稍后重试。" : "Please try again later.")
+      : (zh ? "您将不再收到新房源提醒。" : "You'll no longer receive new-listing emails from us.")}</p>
+    <p><a href="${zh ? "/zh/portal" : "/portal"}">${zh ? "管理订阅" : "Manage preferences"}</a></p>
   </div>
 </body>
 </html>`;
 
   return new Response(html, {
-    status: 200,
-    headers: { "Content-Type": "text/html; charset=utf-8" },
+    status: failed ? 503 : 200,
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" },
   });
 }
 
 export async function GET(request: NextRequest) {
-  return handleUnsubscribe(request.nextUrl.searchParams.get("token"));
+  return handleUnsubscribe(request);
 }
 
 // RFC 8058 One-Click unsubscribe — Gmail/Apple Mail POST here
 export async function POST(request: NextRequest) {
-  return handleUnsubscribe(request.nextUrl.searchParams.get("token"));
+  return handleUnsubscribe(request);
 }

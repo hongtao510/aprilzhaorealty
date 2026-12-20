@@ -1,9 +1,10 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { UsersTable, type UserRow } from "./UsersTable";
 
-export default async function AdminUsersPage() {
+export default async function AdminUsersPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const supabase = await createClient();
   const {
     data: { user },
@@ -19,57 +20,21 @@ export default async function AdminUsersPage() {
 
   const admin = createAdminClient();
 
-  const { data: profiles } = await admin
-    .from("profiles")
-    .select(
-      "id, email, full_name, phone, role, newsletter_cities, newsletter_approved, created_at"
-    )
-    .order("created_at", { ascending: false })
-    .limit(200);
-
-  const { data: authUsers } = await admin.auth.admin.listUsers({ perPage: 200 });
-  const lastSignInById = new Map<string, string | null>();
-  for (const u of authUsers?.users ?? []) {
-    lastSignInById.set(u.id, u.last_sign_in_at ?? null);
-  }
-
-  // Concierge signal: any materials or messages tied to this profile
-  // means April is actively working with them as a client.
-  const [{ data: materials }, { data: messages }] = await Promise.all([
-    admin.from("materials").select("client_id"),
-    admin.from("messages").select("client_id"),
+  const requested = Number((await searchParams).page);
+  const count = () => admin.from("profiles").select("id", { count: "exact", head: true });
+  const stats = await Promise.all([
+    count(),
+    count().neq("newsletter_cities", "{}").eq("newsletter_approved", false).eq("newsletter_paused", false),
+    count().neq("newsletter_cities", "{}").eq("newsletter_approved", true).eq("newsletter_paused", false),
+    count().eq("role", "admin"),
   ]);
-  const conciergeIds = new Set<string>();
-  for (const m of materials ?? []) if (m.client_id) conciergeIds.add(m.client_id);
-  for (const m of messages ?? []) if (m.client_id) conciergeIds.add(m.client_id);
-
-  const rawRows: UserRow[] = (profiles ?? []).map((p) => ({
-    id: p.id,
-    email: p.email,
-    full_name: p.full_name ?? null,
-    phone: p.phone ?? null,
-    role: p.role,
-    newsletter_cities: (p.newsletter_cities ?? []) as string[],
-    newsletter_approved: !!p.newsletter_approved,
-    is_concierge: conciergeIds.has(p.id),
-    created_at: p.created_at,
-    last_sign_in_at: lastSignInById.get(p.id) ?? null,
-  }));
-
-  // Sort: pending newsletter approvals first, then by created_at desc
-  const rows = rawRows.sort((a, b) => {
-    const aPending = a.newsletter_cities.length > 0 && !a.newsletter_approved ? 0 : 1;
-    const bPending = b.newsletter_cities.length > 0 && !b.newsletter_approved ? 0 : 1;
-    if (aPending !== bPending) return aPending - bPending;
-    return b.created_at.localeCompare(a.created_at);
-  });
-
-  const subscribed = rows.filter(
-    (r) => r.newsletter_cities.length > 0 && r.newsletter_approved
-  ).length;
-  const pending = rows.filter(
-    (r) => r.newsletter_cities.length > 0 && !r.newsletter_approved
-  ).length;
+  if (stats.some(s => s.error)) throw new Error("Could not load user totals");
+  const [total, pending, subscribed, admins] = stats.map(s => s.count ?? 0);
+  const pages = Math.max(1, Math.ceil(total / 50));
+  const page = Number.isInteger(requested) && requested > 0 ? Math.min(pages, requested) : 1;
+  const result = await admin.rpc("newsletter_user_directory", { page_number: page });
+  if (result.error) throw new Error("Could not load user directory");
+  const rows: UserRow[] = result.data;
 
   return (
     <div className="max-w-6xl mx-auto">
@@ -79,14 +44,19 @@ export default async function AdminUsersPage() {
       <h1 className="font-serif text-4xl text-neutral-900 mb-2">Users</h1>
       <div className="w-16 h-0.5 bg-[#d4a012] mb-8" />
 
-      <div className="grid grid-cols-4 gap-4 mb-10">
-        <Stat label="Total accounts" value={rows.length} />
-        <Stat label="Pending approval" value={pending} highlight={pending > 0} />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
+        <Stat label="Total accounts" value={total} />
+        <Stat label="Awaiting verification" value={pending} highlight={pending > 0} />
         <Stat label="Active subscribers" value={subscribed} />
-        <Stat label="Admins" value={rows.filter((r) => r.role === "admin").length} />
+        <Stat label="Admins" value={admins} />
       </div>
 
-      <UsersTable rows={rows} />
+      <UsersTable key={page} rows={rows} />
+      <nav className="mt-6 flex items-center justify-between gap-4 text-sm">
+        {page > 1 ? <Link href={`?page=${page - 1}`} className="underline">Previous</Link> : <span />}
+        Page {page} of {pages}
+        {page < pages ? <Link href={`?page=${page + 1}`} className="underline">Next</Link> : <span />}
+      </nav>
     </div>
   );
 }

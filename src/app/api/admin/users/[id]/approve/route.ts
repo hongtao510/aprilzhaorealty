@@ -36,7 +36,7 @@ export async function POST(
   const admin = createAdminClient();
   const { error } = await admin
     .from("profiles")
-    .update({ newsletter_approved: approved })
+    .update({ newsletter_approved: approved, newsletter_paused: !approved })
     .eq("id", id);
 
   if (error) {

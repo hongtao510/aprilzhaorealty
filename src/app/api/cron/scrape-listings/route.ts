@@ -40,6 +40,9 @@ export async function GET(request: NextRequest) {
     console.log(`[scrape-listings] ${msg}`);
   };
 
+  const cleanup = await supabase.from("email_link_requests").delete().lt("expires_at", new Date().toISOString());
+  if (cleanup.error) log("Expired email link cleanup failed");
+  let emailFailed = false;
   log("Starting daily listing scrape...");
 
   // 1. Mark all existing listings as not new (they were new yesterday)
@@ -174,8 +177,9 @@ export async function GET(request: NextRequest) {
   if (totalNew > 0) {
     try {
       await sendNewListingsEmail(totalNew, log);
-      log("Daily email sent successfully");
+
     } catch (err) {
+      emailFailed = true;
       log(`Email failed: ${err instanceof Error ? err.message : String(err)}`);
     }
   } else {
@@ -187,6 +191,7 @@ export async function GET(request: NextRequest) {
     try {
       await sendSubscriberDigests(log);
     } catch (err) {
+      emailFailed = true;
       log(`Subscriber fan-out failed: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
@@ -199,7 +204,7 @@ export async function GET(request: NextRequest) {
     total_listings: cityResults.reduce((sum, r) => sum + r.listings.length, 0),
   };
 
-  return NextResponse.json({ success: true, summary, logs });
+  return NextResponse.json({ success: !emailFailed, summary, logs }, { status: emailFailed ? 502 : 200 });
 }
 
 /**
@@ -259,7 +264,8 @@ async function sendNewListingsEmail(
     .order("city")
     .order("price", { ascending: false });
 
-  if (error || !newListings?.length) {
+  if (error) throw new Error("Could not fetch admin digest listings");
+  if (!newListings?.length) {
     log("No new listings to email");
     return;
   }
@@ -361,14 +367,15 @@ async function sendNewListingsEmail(
     .split(",")
     .map((e) => e.trim());
 
-  await resend.emails.send({
+  const sent = await resend.emails.send({
     from: "April Zhao Realty <noreply@aprilzhaohome.com>",
     to,
     subject: `${totalNew} New Listings — ${today}`,
     html,
   });
 
-  log(`Email sent to ${to.join(", ")}: ${totalNew} new listings`);
+  if (sent.error || !sent.data?.id) throw new Error("Admin email not accepted");
+  log("Admin email accepted by provider");
 }
 
 /**
@@ -378,19 +385,22 @@ async function sendNewListingsEmail(
 async function sendSubscriberDigests(log: (msg: string) => void) {
   const supabase = createAdminClient();
 
-  const { data: subscribers, error: subErr } = await supabase
-    .from("profiles")
-    .select(
-      "id, email, full_name, newsletter_cities, unsubscribe_token, filter_property_types, filter_price_ranges, filter_sqft_ranges, filter_min_beds, filter_min_baths"
-    )
+  const fetchSubscribers = (offset: number) => supabase.from("profiles")
+    .select("id, email, full_name, newsletter_locale, newsletter_cities, unsubscribe_token, filter_property_types, filter_price_ranges, filter_sqft_ranges, filter_min_beds, filter_min_baths")
     .eq("newsletter_approved", true)
-    .neq("newsletter_cities", "{}");
+    .eq("newsletter_paused", false)
+    .neq("newsletter_cities", "{}")
+    .order("id")
+    .range(offset, offset + 499);
 
-  if (subErr) {
-    log(`Failed to fetch subscribers: ${subErr.message}`);
-    return;
+  const subscribers = [];
+  for (;;) {
+    const { data, error } = await fetchSubscribers(subscribers.length);
+    if (error) throw new Error("Subscriber query failed");
+    subscribers.push(...data);
+    if (data.length < 500) break;
   }
-  if (!subscribers?.length) {
+  if (!subscribers.length) {
     log("No approved subscribers to email");
     return;
   }
@@ -398,9 +408,10 @@ async function sendSubscriberDigests(log: (msg: string) => void) {
   const { data: newListings, error: listErr } = await supabase
     .from("redfin_listings")
     .select("redfin_url, address, city, zip, price, beds, baths, sqft, year_built, days_on_market, image_url, property_type")
-    .eq("is_new", true);
+    .eq("is_new", true).eq("status", "active");
 
-  if (listErr || !newListings?.length) {
+  if (listErr) throw new Error("Could not fetch subscriber listings");
+  if (!newListings?.length) {
     log("No new listings to fan out");
     return;
   }
@@ -451,15 +462,16 @@ async function sendSubscriberDigests(log: (msg: string) => void) {
 
     if (userListings.length === 0) continue;
 
+    const zh = user.newsletter_locale === "zh";
     const unsubscribeUrl = `${siteUrl}/api/newsletter/unsubscribe?token=${encodeURIComponent(user.unsubscribe_token)}`;
     batch.push({
       from: "April Zhao Realty <noreply@aprilzhaohome.com>",
       to: [user.email],
-      subject: `${userListings.length} new listing${userListings.length !== 1 ? "s" : ""} in your cities`,
+      subject: zh ? `今天有 ${userListings.length} 套新房源符合您的条件` : `${userListings.length} new listing${userListings.length !== 1 ? "s" : ""} in your cities`,
       html: buildSubscriberDigestHtml(
         { email: user.email, full_name: user.full_name, unsubscribe_token: user.unsubscribe_token },
         userListings,
-        siteUrl,
+        siteUrl, zh,
       ),
       headers: {
         "List-Unsubscribe": `<${unsubscribeUrl}>`,
@@ -471,14 +483,18 @@ async function sendSubscriberDigests(log: (msg: string) => void) {
   log(`Fanning out to ${batch.length} subscriber${batch.length !== 1 ? "s" : ""}...`);
 
   // Resend batch API accepts up to 100 emails per call
+  let accepted = 0;
   for (let i = 0; i < batch.length; i += 100) {
     const chunk = batch.slice(i, i + 100);
     try {
-      await resend.batch.send(chunk);
+      const sent = await resend.batch.send(chunk);
+      if (sent.error) throw new Error(sent.error.name);
+      accepted += sent.data.data.filter(item => item.id).length;
     } catch (err) {
       log(`Batch send failed (${i}): ${err instanceof Error ? err.message : String(err)}`);
     }
   }
 
-  log(`Sent ${batch.length} subscriber digest${batch.length !== 1 ? "s" : ""}`);
+  log(`Provider accepted ${accepted} of ${batch.length} subscriber emails`);
+  if (accepted !== batch.length) throw new Error("Some subscriber emails were not accepted");
 }

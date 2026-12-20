@@ -52,6 +52,6 @@ export function valueInAnyRange(
   if (value == null) return false;
   const selected = buckets.filter((b) => selectedKeys.includes(b.key));
   return selected.some(
-    (b) => (b.min == null || value >= b.min) && (b.max == null || value <= b.max)
+    (b) => (b.min == null || value >= b.min) && (b.max == null || value < b.max)
   );
 }

@@ -105,17 +105,19 @@ export function buildSubscriberDigestHtml(
   recipient: DigestRecipient,
   listings: DigestListing[],
   siteUrl: string,
+  zh = false,
 ): string {
   const fmt = (n: number) => new Intl.NumberFormat("en-US").format(n);
-  const today = new Date().toLocaleDateString("en-US", {
+  const today = new Date().toLocaleDateString(zh ? "zh-CN" : "en-US", {
+    timeZone: "America/Los_Angeles",
     weekday: "long",
     year: "numeric",
     month: "long",
     day: "numeric",
   });
 
-  const unsubscribeUrl = `${siteUrl}/api/newsletter/unsubscribe?token=${encodeURIComponent(recipient.unsubscribe_token)}`;
-  const managePrefsUrl = `${siteUrl}/portal`;
+  const unsubscribeUrl = `${siteUrl}/api/newsletter/unsubscribe?token=${encodeURIComponent(recipient.unsubscribe_token)}${zh ? "&lang=zh" : ""}`;
+  const managePrefsUrl = `${siteUrl}${zh ? "/zh" : ""}/portal`;
 
   // Group by city for readability
   const byCity: Record<string, DigestListing[]> = {};
@@ -129,7 +131,7 @@ export function buildSubscriberDigestHtml(
       <tr>
         <td style="padding:24px 20px 10px;">
           <h2 style="font-size:13px;color:#d4a012;text-transform:uppercase;letter-spacing:2px;margin:0;border-bottom:1px solid #e5e5e5;padding-bottom:8px;">
-            ${escapeHtml(city)} &mdash; ${rows.length} new
+            ${escapeHtml(city)} &mdash; ${rows.length} ${zh ? "套新房源" : "new"}
           </h2>
         </td>
       </tr>`;
@@ -137,10 +139,10 @@ export function buildSubscriberDigestHtml(
     for (const l of rows) {
       const priceStr = `$${fmt(l.price)}`;
       const details = [
-        l.beds ? `${l.beds} bd` : null,
-        l.baths ? `${l.baths} ba` : null,
-        l.sqft ? `${fmt(l.sqft)} sqft` : null,
-        l.year_built ? `Built ${l.year_built}` : null,
+        l.beds ? `${l.beds} ${zh ? "卧" : "bd"}` : null,
+        l.baths ? `${l.baths} ${zh ? "卫" : "ba"}` : null,
+        l.sqft ? `${fmt(l.sqft)} ${zh ? "平方英尺" : "sqft"}` : null,
+        l.year_built ? zh ? `${l.year_built} 年建` : `Built ${l.year_built}` : null,
       ].filter(Boolean).join(" · ");
 
       const imageBlock = l.image_url
@@ -160,7 +162,7 @@ export function buildSubscriberDigestHtml(
               <a href="${escapeHtml(l.redfin_url)}" style="text-decoration:none;">
                 <p style="font-size:22px;font-weight:bold;color:#1a1a1a;margin:0 0 2px 0;">${escapeHtml(priceStr)}</p>
                 <p style="font-size:14px;color:#333;margin:0 0 6px 0;">${escapeHtml(l.address)}, ${escapeHtml(l.city)} ${escapeHtml(l.zip ?? "")}</p>
-                <p style="font-size:12px;color:#999;margin:0;">${details}${l.days_on_market != null ? ` · ${l.days_on_market}d on market` : ""}</p>
+                <p style="font-size:12px;color:#999;margin:0;">${details}${l.days_on_market != null ? zh ? ` · 上市 ${l.days_on_market} 天` : ` · ${l.days_on_market}d on market` : ""}</p>
               </a>
             </div>
           </div>
@@ -169,7 +171,7 @@ export function buildSubscriberDigestHtml(
     }
   }
 
-  const greeting = recipient.full_name
+  const greeting = zh ? "您好，" : recipient.full_name
     ? `Hi ${escapeHtml(recipient.full_name.split(" ")[0])},`
     : "Hello,";
 
@@ -181,7 +183,7 @@ export function buildSubscriberDigestHtml(
     <tr>
       <td style="padding:32px 20px 24px;text-align:center;border-bottom:2px solid #d4a012;">
         <p style="font-size:11px;text-transform:uppercase;letter-spacing:3px;color:#d4a012;margin:0 0 8px 0;">April Zhao Realty</p>
-        <h1 style="font-size:24px;color:#1a1a1a;margin:0;font-weight:600;">New Listings in Your Cities</h1>
+        <h1 style="font-size:24px;color:#1a1a1a;margin:0;font-weight:600;">${zh ? "您关注地区的新房源" : "New Listings in Your Cities"}</h1>
         <p style="font-size:13px;color:#999;margin:8px 0 0 0;">${today}</p>
       </td>
     </tr>
@@ -189,7 +191,7 @@ export function buildSubscriberDigestHtml(
       <td style="padding:20px 20px 0;">
         <p style="font-size:14px;color:#333;margin:0 0 12px;">${greeting}</p>
         <p style="font-size:14px;color:#666;margin:0 0 4px;">
-          ${listings.length} new listing${listings.length !== 1 ? "s" : ""} matched your preferences today.
+          ${zh ? `今天有 ${listings.length} 套新房源符合您的条件。` : `${listings.length} new listing${listings.length !== 1 ? "s" : ""} matched your preferences today.`}
         </p>
       </td>
     </tr>
@@ -197,11 +199,11 @@ export function buildSubscriberDigestHtml(
     <tr>
       <td style="padding:28px 20px 24px;text-align:center;border-top:1px solid #e5e5e5;">
         <p style="font-size:12px;color:#666;margin:0 0 10px;">
-          <a href="${escapeHtml(unsubscribeUrl)}" style="color:#666;text-decoration:underline;">Unsubscribe from these emails</a>
+          <a href="${escapeHtml(unsubscribeUrl)}" style="color:#666;text-decoration:underline;">${zh ? "退订房源邮件" : "Unsubscribe from these emails"}</a>
           &nbsp;·&nbsp;
-          <a href="${escapeHtml(managePrefsUrl)}" style="color:#666;text-decoration:underline;">Update city preferences</a>
+          <a href="${escapeHtml(managePrefsUrl)}" style="color:#666;text-decoration:underline;">${zh ? "修改订阅条件" : "Update city preferences"}</a>
         </p>
-        <p style="font-size:11px;color:#999;margin:0;">Scraped from Redfin · Sent by April Zhao Realty</p>
+        <p style="font-size:11px;color:#999;margin:0;">${zh ? "房源来源：Redfin · April Zhao Realty 发送" : "Scraped from Redfin · Sent by April Zhao Realty"}</p>
       </td>
     </tr>
   </table>

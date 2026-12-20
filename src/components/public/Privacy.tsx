@@ -10,14 +10,13 @@ export default function PrivacyPage({ zh = false }: { zh?: boolean }) {
 
       <div className="space-y-6 text-neutral-700 leading-relaxed">
         {zh ? <>
-          <p>您在 aprilzhaohome.com 创建账户时，我们会收集您的邮箱、姓名和选填的电话号码。我们使用这些信息管理您的账户，并将您所选湾区城市的新房源通过邮件发给您。</p>
+          <p>您在 aprilzhaohome.com 创建账户时，我们会收集您的邮箱、选填的姓名及房源偏好。我们使用这些信息管理您的账户，并将您所选湾区城市的新房源通过邮件发给您。</p>
           <p>我们不会出售您的信息。仅在网站运营所需的范围内，我们会与服务提供商共享信息，包括负责数据存储的 Supabase 和负责发送邮件的 Resend。</p>
-          <p>您可以通过每封邮件底部的链接一键退订，也可以随时在<a href="/portal" className="underline">客户中心</a>更改关注的城市。如需删除账户，请发邮件至 <a href="mailto:aprilcasf@gmail.com" className="underline">aprilcasf@gmail.com</a>。</p>
-          <p className="text-sm text-neutral-500">最后更新：2026 年 4 月。</p>
+          <p>您可以通过每封邮件底部的链接一键退订，也可以随时在<a href="/zh/portal" className="underline">客户中心</a>更改关注的城市。如需删除账户，请发邮件至 <a href="mailto:aprilcasf@gmail.com" className="underline">aprilcasf@gmail.com</a>。</p>
+          <p className="text-sm text-neutral-500">最后更新：2026 年 12 月。</p>
         </> : <>
         <p>
-          When you create an account on aprilzhaohome.com we collect your email,
-          name, and (optionally) phone number. We use this information to run your
+          When you create an account on aprilzhaohome.com we collect your email, optional name and listing preferences. We use this information to run your
           account and to email you new Bay Area real-estate listings that match
           the cities you select.
         </p>
@@ -35,7 +34,7 @@ export default function PrivacyPage({ zh = false }: { zh?: boolean }) {
           </a>.
         </p>
         <p className="text-sm text-neutral-500">
-          Last updated: April 2026.
+          Last updated: December 2026.
         </p>
         </>}
       </div>

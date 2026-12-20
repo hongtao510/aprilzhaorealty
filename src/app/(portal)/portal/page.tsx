@@ -1,65 +1,25 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { FEATURED_CITIES } from "@/lib/redfin-listings";
 import { NewsletterPreferences } from "./NewsletterPreferences";
 
 export default async function PortalPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login?redirect=/portal");
 
-  if (!user) {
-    redirect("/login?redirect=/portal");
-  }
+  const { data: profile, error } = await supabase.from("profiles").select(
+    "email, newsletter_cities, newsletter_approved, newsletter_paused, newsletter_locale, filter_property_types, filter_price_ranges, filter_sqft_ranges, filter_min_beds, filter_min_baths"
+  ).eq("id", user.id).single();
+  if (error) throw new Error("Could not load subscription preferences");
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select(
-      "full_name, email, newsletter_cities, filter_property_types, filter_price_ranges, filter_sqft_ranges, filter_min_beds, filter_min_baths"
-    )
-    .eq("id", user.id)
-    .single();
-
-  const cities = FEATURED_CITIES.map((c) => c.name);
-  const selected = (profile?.newsletter_cities ?? []) as string[];
-  const firstName = profile?.full_name?.split(" ")[0] ?? "there";
-
-  return (
-    <main className="max-w-3xl mx-auto px-6 lg:px-8 py-16">
-      <p className="text-[#d4a012] text-xs uppercase tracking-[0.3em] mb-4">
-        Your Portal
-      </p>
-      <h1 className="font-serif text-4xl text-neutral-900 mb-3">
-        Welcome back, {firstName}
-      </h1>
-      <div className="w-16 h-0.5 bg-[#d4a012] mb-8" />
-
-      <section className="bg-neutral-50 p-8 md:p-10 mb-10">
-        <h2 className="font-serif text-2xl text-neutral-900 mb-2">
-          Listing Newsletter
-        </h2>
-        <p className="text-neutral-500 text-sm mb-8">
-          Select the cities and filters you care about — we&apos;ll email you
-          a morning digest when matching listings come on the market, and you
-          can{" "}
-          <a href="/portal/listings" className="text-[#d4a012] underline">
-            browse them anytime
-          </a>
-          .
-        </p>
-        <NewsletterPreferences
-          cities={cities}
-          initialSelected={selected}
-          initialFilters={{
-            property_types: (profile?.filter_property_types ?? []) as string[],
-            price_ranges: (profile?.filter_price_ranges ?? []) as string[],
-            sqft_ranges: (profile?.filter_sqft_ranges ?? []) as string[],
-            min_beds: profile?.filter_min_beds ?? null,
-            min_baths: profile?.filter_min_baths ?? null,
-          }}
-        />
-      </section>
-    </main>
-  );
+  return <NewsletterPreferences email={profile.email} approved={profile.newsletter_approved}
+    paused={profile.newsletter_paused} locale={profile.newsletter_locale}
+    initial={{
+      cities: profile.newsletter_cities,
+      filter_property_types: profile.filter_property_types,
+      filter_price_ranges: profile.filter_price_ranges,
+      filter_sqft_ranges: profile.filter_sqft_ranges,
+      filter_min_beds: profile.filter_min_beds,
+      filter_min_baths: profile.filter_min_baths,
+    }} />;
 }

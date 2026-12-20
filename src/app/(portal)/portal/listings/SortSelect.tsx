@@ -1,6 +1,7 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useLanguage } from "@/components/LocalLink";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
 
 interface Props {
   current: string;
@@ -8,6 +9,8 @@ interface Props {
 }
 
 export function SortSelect({ current, options }: Props) {
+  const { t } = useLanguage();
+  const path = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -19,12 +22,12 @@ export function SortSelect({ current, options }: Props) {
       params.set("sort", e.target.value);
     }
     const qs = params.toString();
-    router.push(qs ? `/portal/listings?${qs}` : "/portal/listings");
+    router.push(qs ? `${path}?${qs}` : path);
   }
 
   return (
     <label className="flex items-center gap-2 text-xs uppercase tracking-wider text-neutral-500">
-      <span>Sort</span>
+      <span>{t("Sort", "排序")}</span>
       <select
         value={current}
         onChange={onChange}

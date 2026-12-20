@@ -10,9 +10,9 @@ export function useLanguage() {
   return { zh, t: translator(zh) };
 }
 
-// Public links only. The private portal and admin use their original URLs.
+// Only the alert dashboard and listing browser have translated portal routes.
 export default function LocalLink({ href, ...props }: ComponentProps<typeof Link> & { href: string }) {
   const { zh } = useLanguage();
-  const shared = href === "/portal" || href === "/admin";
+  const shared = href === "/admin";
   return <Link href={localPath(href, zh && !shared)} {...props} />;
 }

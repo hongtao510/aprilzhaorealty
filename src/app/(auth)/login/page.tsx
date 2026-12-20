@@ -2,6 +2,7 @@
 
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import EmailLinkForm from "@/components/EmailLinkForm";
 import LanguageSwitch from "@/components/LanguageSwitch";
 import Link, { useLanguage } from "@/components/LocalLink";
 import { createClient } from "@/lib/supabase/client";
@@ -17,6 +18,7 @@ function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [resetSent, setResetSent] = useState(false);
+  const [byEmail, setByEmail] = useState(true);
   const [showReset, setShowReset] = useState(false);
   const router = useRouter();
 
@@ -67,7 +69,7 @@ function LoginForm() {
 
     const destination = safeRedirectPath(
       redirect,
-      role === "admin" ? "/admin" : "/portal"
+      role === "admin" ? "/admin" : zh ? "/zh/portal" : "/portal"
     );
     router.push(destination);
     router.refresh();
@@ -127,14 +129,26 @@ function LoginForm() {
             </p>
           </div>
 
-          <div className="bg-neutral-50 p-8 md:p-10">
+          <div className="bg-neutral-50 p-5 sm:p-8">
+            {searchParams.get("error") === "auth" && <p role="alert" className="mb-4 text-red-800">{t("The link is invalid or expired. Request a new one.", "链接无效或已过期，请重新申请。")}</p>}
+            {!showReset && !resetSent && (
+              <div className="mb-6 flex border-b border-neutral-300 text-sm">
+                {[true, false].map(mode => (
+                  <button key={String(mode)} type="button" aria-pressed={byEmail === mode}
+                    onClick={() => { setByEmail(mode); setError(null); }}
+                    className={`flex-1 border-b-2 py-3 ${mode === byEmail ? "border-[#193631] font-semibold" : "border-transparent text-neutral-600"}`}>
+                    {mode ? t("Email link", "邮箱链接") : t("Password", "密码登录")}
+                  </button>
+                ))}
+              </div>
+            )}
             {error && (
               <div className="mb-6 p-4 bg-red-50 border border-red-100 text-red-700">
                 <p className="text-sm">{error}</p>
               </div>
             )}
 
-            {resetSent ? (
+            {byEmail ? <EmailLinkForm initialEmail={email} /> : resetSent ? (
               <div className="text-center py-8">
                 <div className="w-16 h-16 border-2 border-[#d4a012] flex items-center justify-center mx-auto mb-6">
                   <svg
@@ -271,7 +285,7 @@ function LoginForm() {
               <p className="text-sm text-neutral-500 text-center mt-8">
                 {t("New here? ", "还没有账户？")}
                 <Link href="/signup" className="text-[#d4a012] hover:text-[#b8890f] transition-colors">
-                  {t("Create an account", "创建账户")}
+                  {t("Get free listing alerts", "免费订阅房源")}
                 </Link>
               </p>
             )}

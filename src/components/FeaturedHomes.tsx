@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link, { useLanguage } from "@/components/LocalLink";
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
+import { Mail, ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { statusLabel } from "@/lib/language";
 import type { Listing } from "@/lib/types";
 
@@ -49,6 +49,9 @@ export default function FeaturedHomes({ slides }: { slides: Slide[] }) {
               {t("Request a home valuation", "申请房屋估价")}
             </Link>
           </div>
+          <Link href="/signup" className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-white underline underline-offset-4 lg:hidden">
+            <Mail size={17} /> {t("Get free listing alerts", "免费订阅房源")}
+          </Link>
         </div>
         {current && (
           <div className="flex items-center justify-between gap-4 border-t border-white/40 py-5 sm:py-6">

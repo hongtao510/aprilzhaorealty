@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 export interface UserRow {
   id: string;
@@ -10,6 +11,7 @@ export interface UserRow {
   role: string;
   newsletter_cities: string[];
   newsletter_approved: boolean;
+  newsletter_paused: boolean;
   is_concierge: boolean;
   created_at: string;
   last_sign_in_at: string | null;
@@ -24,8 +26,8 @@ function fmtDate(iso: string | null): string {
   });
 }
 
-export function UsersTable({ rows: initialRows }: { rows: UserRow[] }) {
-  const [rows, setRows] = useState(initialRows);
+export function UsersTable({ rows }: { rows: UserRow[] }) {
+  const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,15 +38,13 @@ export function UsersTable({ rows: initialRows }: { rows: UserRow[] }) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ approved }),
-    });
-    if (!res.ok) {
+    }).catch(() => null);
+    if (!res?.ok || res.redirected) {
       setError("Failed to update approval.");
       setBusyId(null);
       return;
     }
-    setRows((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, newsletter_approved: approved } : r))
-    );
+    router.refresh();
     setBusyId(null);
   }
 
@@ -54,17 +54,13 @@ export function UsersTable({ rows: initialRows }: { rows: UserRow[] }) {
     setError(null);
     const res = await fetch(`/api/admin/users/${id}/unsubscribe`, {
       method: "POST",
-    });
-    if (!res.ok) {
+    }).catch(() => null);
+    if (!res?.ok || res.redirected) {
       setError("Failed to clear subscription.");
       setBusyId(null);
       return;
     }
-    setRows((prev) =>
-      prev.map((r) =>
-        r.id === id ? { ...r, newsletter_cities: [], newsletter_approved: false } : r
-      )
-    );
+    router.refresh();
     setBusyId(null);
   }
 
@@ -95,7 +91,7 @@ export function UsersTable({ rows: initialRows }: { rows: UserRow[] }) {
           <tbody>
             {rows.map((r) => {
               const hasCities = r.newsletter_cities.length > 0;
-              const isPending = hasCities && !r.newsletter_approved;
+              const isPending = hasCities && !r.newsletter_approved && !r.newsletter_paused;
               return (
                 <tr
                   key={r.id}
@@ -139,11 +135,13 @@ export function UsersTable({ rows: initialRows }: { rows: UserRow[] }) {
                     )}
                   </td>
                   <td className="px-4 py-3 align-top">
-                    {!hasCities ? (
+                    {r.newsletter_paused ? (
+                      <span className="text-sm text-red-800">Paused</span>
+                    ) : !hasCities ? (
                       <span className="text-neutral-400 text-xs">—</span>
                     ) : isPending ? (
                       <span className="px-2 py-0.5 bg-[#d4a012] text-white text-[10px] uppercase tracking-wider">
-                        Pending
+                        Awaiting verification
                       </span>
                     ) : (
                       <span className="px-2 py-0.5 bg-emerald-100 text-emerald-700 text-[10px] uppercase tracking-wider">
@@ -155,7 +153,7 @@ export function UsersTable({ rows: initialRows }: { rows: UserRow[] }) {
                   <td className="px-4 py-3 align-top text-neutral-600">{fmtDate(r.last_sign_in_at)}</td>
                   <td className="px-4 py-3 align-top text-right">
                     <div className="flex flex-col gap-2 items-end">
-                      {hasCities && !r.newsletter_approved && (
+                      {(hasCities || r.newsletter_paused) && !r.newsletter_approved && (
                         <button
                           type="button"
                           onClick={() => setApproval(r.id, true)}
@@ -194,7 +192,7 @@ export function UsersTable({ rows: initialRows }: { rows: UserRow[] }) {
         </table>
       </div>
       <p className="text-xs text-neutral-400 mt-3">
-        Showing the {rows.length} most recent accounts. Pending approvals appear at the top.
+        Showing {rows.length} accounts. Pending requests appear first.
       </p>
     </div>
   );

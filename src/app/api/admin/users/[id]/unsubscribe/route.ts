@@ -27,7 +27,7 @@ export async function POST(
   const admin = createAdminClient();
   const { error } = await admin
     .from("profiles")
-    .update({ newsletter_cities: [] })
+    .update({ newsletter_cities: [], newsletter_approved: false })
     .eq("id", id);
 
   if (error) {

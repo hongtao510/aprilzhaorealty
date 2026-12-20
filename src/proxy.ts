@@ -1,4 +1,4 @@
-import { englishPath } from "@/lib/language";
+import { englishPath, isChinese, localPath } from "@/lib/language";
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 
@@ -79,6 +79,7 @@ function authUnavailableResponse(request: NextRequest) {
 
 export async function proxy(request: NextRequest) {
   const pathname = englishPath(request.nextUrl.pathname);
+  const zh = isChinese(request.nextUrl.pathname);
 
   // Public routes — pass through without hitting Supabase
   if (isPublicRoute(pathname)) {
@@ -111,7 +112,7 @@ export async function proxy(request: NextRequest) {
         );
 
         const redirectTo =
-          profile?.role === "admin" ? "/admin" : "/portal";
+          profile?.role === "admin" ? "/admin" : localPath("/portal", zh);
         return NextResponse.redirect(new URL(redirectTo, request.url));
       } catch {
         // If profile fetch fails/times out, default to portal
@@ -123,8 +124,8 @@ export async function proxy(request: NextRequest) {
 
   // Protected routes — require auth
   if (!user) {
-    const loginUrl = new URL("/login", request.url);
-    loginUrl.searchParams.set("redirect", pathname);
+    const loginUrl = new URL(localPath("/login", zh), request.url);
+    loginUrl.searchParams.set("redirect", request.nextUrl.pathname);
     return NextResponse.redirect(loginUrl);
   }
 
@@ -150,7 +151,7 @@ export async function proxy(request: NextRequest) {
 
     if (pathname.startsWith("/portal") && profile?.role !== "client") {
       if (profile?.role !== "admin") {
-        return NextResponse.redirect(new URL("/login", request.url));
+        return NextResponse.redirect(new URL(localPath("/login", zh), request.url));
       }
     }
   } catch (error) {
