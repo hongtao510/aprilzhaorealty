@@ -36,7 +36,7 @@ export default function PortalHeader() {
         <span className="max-w-48 truncate text-sm text-neutral-500 hidden md:block">
           {profile?.full_name || profile?.email}
         </span>
-        {(path === "/portal" || path === "/portal/listings") && <LanguageSwitch />}
+        {(path === "/portal" || path === "/portal/listings" || path === "/portal/similar") && <LanguageSwitch />}
         <button
           onClick={signOut}
           className="px-2 sm:px-4 py-2 text-xs uppercase tracking-wider text-neutral-500 hover:text-neutral-900 border border-neutral-200 hover:border-neutral-400 transition-colors"
