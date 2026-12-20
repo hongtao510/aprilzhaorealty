@@ -1,4 +1,5 @@
 import { translator } from "@/lib/language";
+import { VisitPreference } from "@/components/VisitTracker";
 
 export default function PrivacyPage({ zh = false }: { zh?: boolean }) {
   const t = translator(zh);
@@ -9,6 +10,11 @@ export default function PrivacyPage({ zh = false }: { zh?: boolean }) {
       <div className="w-16 h-0.5 bg-[#d4a012] mb-10" />
 
       <div className="space-y-6 text-neutral-700 leading-relaxed">
+        <p>{t(
+          "April’s visitor log uses a temporary tab ID to measure visits, referral domains or channels, approximate city, device type, pages viewed and active time. Signed-in visits are linked to your account. Records are cleared after 90 days. The log excludes raw IP addresses, form entries and search terms. You can opt out below or with Global Privacy Control or Do Not Track.",
+          "April 的站内访问统计使用临时标签页编号，记录来源域名或渠道、大致城市、设备类型、浏览页面和活跃时间。登录后的访问会与您的账号关联。记录在 90 天后清除，不保存原始 IP、表单内容或搜索词。您可在下方关闭统计，也可使用浏览器的全球隐私控制或请勿跟踪设置。"
+        )}</p>
+        <VisitPreference zh={zh} />
         {zh ? <>
           <p>您在 aprilzhaohome.com 创建账户时，我们会收集您的邮箱、选填的姓名及房源偏好。我们使用这些信息管理您的账户，并将您所选湾区城市的新房源通过邮件发给您。</p>
           <p>搜索理想房屋无需注册。申请保存时，我们会暂存地址、房屋信息、预算及提醒设置，确认后将其保存至您的账户。您可以随时删除。仅在您开启提醒后，我们才会发送相似房源邮件。</p>

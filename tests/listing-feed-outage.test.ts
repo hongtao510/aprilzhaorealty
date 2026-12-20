@@ -11,7 +11,7 @@ test("a complete feed outage fails the cron without clearing inventory or sendin
   const unexpected: string[] = [];
   t.mock.method(globalThis, "fetch", async (input: string) => {
     const url = new URL(input);
-    if (url.pathname === "/rest/v1/email_link_requests") return Response.json([]);
+    if (["/rest/v1/email_link_requests", "/rest/v1/visit_views"].includes(url.pathname)) return Response.json([]);
     if (url.hostname !== "www.redfin.com") unexpected.push(url.pathname);
     return new Response(null, { status: 503 });
   });

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ChartNoAxesCombined } from "lucide-react";
 
 const adminLinks = [
   {
@@ -12,6 +13,11 @@ const adminLinks = [
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
       </svg>
     ),
+  },
+  {
+    href: "/admin/visitors",
+    label: "Visitors",
+    icon: <ChartNoAxesCombined size={20} />,
   },
   {
     href: "/admin/candidates",
@@ -51,13 +57,13 @@ export default function Sidebar() {
   };
 
   return (
-    <aside className="w-64 border-r border-neutral-200 bg-neutral-50 min-h-[calc(100vh-4rem)] flex flex-col">
-      <nav className="flex-1 py-6 px-4 space-y-1">
+    <aside className="flex shrink-0 flex-col border-r border-neutral-200 bg-neutral-50 lg:min-h-[calc(100vh-4rem)] lg:w-64">
+      <nav className="flex flex-1 overflow-x-auto p-2 lg:block lg:space-y-1 lg:px-4 lg:py-6">
         {adminLinks.map((link) => (
           <Link
             key={link.href}
             href={link.href}
-            className={`flex items-center gap-3 px-4 py-3 text-sm uppercase tracking-wider transition-colors ${
+            className={`flex shrink-0 items-center gap-2 px-2 py-3 text-xs uppercase tracking-wider transition-colors lg:gap-3 lg:px-4 lg:text-sm ${
               isActive(link.href)
                 ? "text-[#d4a012] bg-white border border-neutral-200"
                 : "text-neutral-500 hover:text-neutral-900 hover:bg-white"
@@ -69,7 +75,7 @@ export default function Sidebar() {
         ))}
       </nav>
 
-      <div className="p-4 border-t border-neutral-200">
+      <div className="hidden p-4 border-t border-neutral-200 lg:block">
         <Link
           href="/"
           className="flex items-center gap-3 px-4 py-3 text-sm text-neutral-400 hover:text-neutral-900 transition-colors uppercase tracking-wider"

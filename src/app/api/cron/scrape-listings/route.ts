@@ -38,6 +38,8 @@ export async function GET(request: NextRequest) {
 
   const cleanup = await supabase.from("email_link_requests").delete().lt("expires_at", new Date().toISOString());
   if (cleanup.error) log("Expired email link cleanup failed");
+  const visits = await supabase.from("visit_views").delete().lt("started_at", new Date(Date.now() - 90 * 86400000).toISOString());
+  if (visits.error) log("Expired visit cleanup failed");
   let emailFailed = false;
   log("Starting daily listing scrape...");
 

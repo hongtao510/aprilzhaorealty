@@ -83,7 +83,7 @@ export async function proxy(request: NextRequest) {
   const zh = isChinese(request.nextUrl.pathname);
 
   // Public routes — pass through without hitting Supabase
-  if (pathname === "/api/portal/similar" || isPublicRoute(pathname)) {
+  if (pathname === "/api/visits" || pathname === "/api/portal/similar" || isPublicRoute(pathname)) {
     return NextResponse.next();
   }
 

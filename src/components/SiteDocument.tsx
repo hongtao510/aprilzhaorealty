@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { AgentStructuredData } from "@/components/StructuredData";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { AuthProvider } from "@/components/auth/AuthProvider";
+import VisitTracker from "@/components/VisitTracker";
 import { brokerage } from "@/lib/brokerage";
 import "@/app/globals.css";
 
@@ -111,7 +112,7 @@ export default function SiteDocument({
         {privatePage ? children : <>
           <AgentStructuredData />
           <GoogleAnalytics />
-          <AuthProvider>{children}</AuthProvider>
+          <AuthProvider><VisitTracker />{children}</AuthProvider>
           <Analytics />
         </>}
       </body>

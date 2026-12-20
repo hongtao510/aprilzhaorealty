@@ -37,9 +37,9 @@ export default function AdminLayout({
   return (
     <div className="min-h-screen bg-white">
       <PortalHeader />
-      <div className="flex">
+      <div className="flex flex-col lg:flex-row">
         <Sidebar />
-        <div className="flex-1 p-8">{children}</div>
+        <div className="min-w-0 flex-1 p-4 sm:p-8">{children}</div>
       </div>
     </div>
   );
