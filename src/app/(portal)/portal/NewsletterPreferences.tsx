@@ -65,7 +65,7 @@ export function NewsletterPreferences({ email, initial, approved, paused, locale
   return (
     <main className="mx-auto max-w-2xl space-y-6 px-5 py-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-serif text-3xl">{t("My listing alerts", "我的房源订阅")}</h1>
+        <h1 className="font-serif text-3xl">{t("My city alerts", "我的城市订阅")}</h1>
         <span className="text-sm font-semibold text-[#745415]">{status}</span>
       </div>
       <p className="break-words text-sm leading-6 text-neutral-600">
@@ -73,6 +73,7 @@ export function NewsletterPreferences({ email, initial, approved, paused, locale
           : subscribed && enabled ? t(`We'll email ${email} on mornings with new matches.`, `有新房源符合条件时，我们会在早晨发送邮件至 ${email}。`)
           : t("Choose your cities to start receiving new matches.", "选择关注地区，开始接收匹配的新房源。")}
       </p>
+      <Link className="text-sm underline" href="/portal/similar">{t("Manage dream home alerts", "管理理想房屋提醒")}</Link>
       {verify ? <EmailLinkForm preferences={prefs} initialEmail={email} onBack={() => setVerify(false)} /> : (
         <fieldset disabled={busy} className="min-w-0 space-y-6">
           <AlertFilters advanced value={prefs} onChange={p => { setPrefs(p); setMessage(""); }} />

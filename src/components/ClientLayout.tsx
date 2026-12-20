@@ -43,6 +43,7 @@ export function Header() {
 
   const navLinks = [
     { href: "/listings", label: t("Properties", "房源与成交") },
+    { href: "/dream-home", label: t("Dream Home", "理想房屋") },
     { href: "/contact?intent=sell", label: t("Sell", "卖房估价") },
     { href: "/about", label: t("About", "关于 April") },
     { href: "/contact", label: t("Contact", "联系 April") },
@@ -69,7 +70,7 @@ export function Header() {
           </Link>
 
           {/* Desktop Navigation */}
-          <div className="ml-auto hidden lg:flex items-center gap-6">
+          <div className="ml-auto hidden xl:flex items-center gap-5">
             {navLinks.slice(0, -1).map((link) => (
               <Link
                 key={link.href}
@@ -140,13 +141,13 @@ export function Header() {
             )}
           </div>
 
-          <div className="ml-auto flex items-center gap-2 lg:ml-6">
+          <div className="ml-auto flex items-center gap-2 xl:ml-6">
             <LanguageSwitch />
             {/* Mobile Menu Button */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-expanded={mobileMenuOpen}
-              className="lg:hidden z-50 w-10 h-10 flex flex-col items-center justify-center gap-1.5"
+              className="xl:hidden z-50 w-10 h-10 flex flex-col items-center justify-center gap-1.5"
               aria-label={t("Toggle menu", "展开或收起菜单")}
             >
               <span
@@ -172,7 +173,7 @@ export function Header() {
       {/* Mobile Menu Overlay */}
       <div
         inert={!mobileMenuOpen}
-        className={`fixed inset-0 z-40 overflow-y-auto bg-white transition-all duration-500 lg:hidden ${
+        className={`fixed inset-0 z-40 overflow-y-auto bg-white transition-all duration-500 xl:hidden ${
           mobileMenuOpen
             ? "opacity-100 pointer-events-auto"
             : "opacity-0 pointer-events-none"

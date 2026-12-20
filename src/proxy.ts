@@ -15,6 +15,7 @@ const publicRoutes = [
   "/",
   "/sitemap.xml",
   "/listings",
+  "/dream-home",
   "/about",
   "/contact",
   "/testimonials",
@@ -82,7 +83,7 @@ export async function proxy(request: NextRequest) {
   const zh = isChinese(request.nextUrl.pathname);
 
   // Public routes — pass through without hitting Supabase
-  if (isPublicRoute(pathname)) {
+  if (pathname === "/api/portal/similar" || isPublicRoute(pathname)) {
     return NextResponse.next();
   }
 
@@ -124,6 +125,8 @@ export async function proxy(request: NextRequest) {
 
   // Protected routes — require auth
   if (!user) {
+    if (pathname === "/portal/similar") return NextResponse.redirect(new URL(localPath("/dream-home", zh), request.url));
+    if (pathname === "/api/portal/dreams") return NextResponse.json({}, { status: 401 });
     const loginUrl = new URL(localPath("/login", zh), request.url);
     loginUrl.searchParams.set("redirect", request.nextUrl.pathname);
     return NextResponse.redirect(loginUrl);

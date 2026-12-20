@@ -65,3 +65,43 @@ test("retry keeps only failed recipients and rechecks subscription status", asyn
   assert.deepEqual(duplicates, []);
   assert.ok(keys.every(key => key.startsWith("listing-alerts/")));
 });
+
+test("dream alerts respect opt-out, recency, budget and overlap with city alerts", async (t) => {
+  process.env.RESEND_API_KEY = "test";
+  process.env.NEXT_PUBLIC_SUPABASE_URL = "http://localhost:43917";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "test";
+  const now = new Date().toISOString();
+  const subject = { city: "Belmont", address: "1 Park St", beds: 3, baths: 2, sqft: 1700, property_type: "Single Family" };
+  const listing = { ...subject, address: "2 Park St", price: 1000000, status: "active", redfin_url: "https://example.com", last_seen_at: now };
+  const dream = { subject, budget: 1000000, updated_at: now };
+  const subscriber = {
+    dreams: [dream, dream], newsletter_approved: false, newsletter_cities: [], newsletter_locale: "en",
+    filter_property_types: [], filter_price_ranges: [], filter_sqft_ranges: [], unsubscribe_token: "test",
+  };
+  const queue = [
+    {}, { newsletter_approved: true, newsletter_cities: ["Belmont"] }, { newsletter_paused: true },
+    { dreams: null }, { dreams: [{ ...dream, updated_at: "2099-01-01" }] },
+    { dreams: [{ ...dream, budget: 999999 }] }, { dreams: [{ ...dream, subject: { ...subject, sqft: 4000 } }] },
+  ].map((settings, id) => ({
+    subscriber: { ...subscriber, ...settings, email: id + "@example.com" },
+    items: [{ listing, queue_id: id, queued_at: now }],
+  }));
+  let messages: { to: string[]; html: string }[] = [];
+  t.mock.method(globalThis, "fetch", async (input: string, opts: RequestInit) => {
+    const path = new URL(input).pathname;
+    if (path === "/rest/v1/rpc/pending_alert_page") return Response.json(queue);
+    if (path === "/rest/v1/pending_listing_alerts") return Response.json([]);
+    if (path === "/emails/batch") {
+      messages = JSON.parse(String(opts.body));
+      return Response.json({ data: messages.map(m => ({ id: m.to[0] })) });
+    }
+    throw new Error("Unexpected request");
+  });
+  await sendSubscriberDigests(createAdminClient(), () => {});
+  assert.deepEqual(messages.map(m => m.to[0]), ["0@example.com", "1@example.com"]);
+  for (const message of messages) {
+    assert.equal(message.html.match(/2 Park St/g)?.length, 1);
+    assert.match(message.html, /Manage dream homes/);
+    assert.match(message.html, /unsubscribe\?token=/);
+  }
+});

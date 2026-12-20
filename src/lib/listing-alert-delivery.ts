@@ -1,3 +1,4 @@
+import { rankHomes, type DreamInput, type MarketHome } from "./dream-homes";
 import { createHash } from "node:crypto";
 import { Resend } from "resend";
 import type { createAdminClient } from "./supabase/admin";
@@ -11,12 +12,13 @@ type Subscriber = DigestRecipient & Omit<Preferences, "cities"> & {
   newsletter_approved: boolean;
   newsletter_paused: boolean;
   newsletter_locale: string;
+  dreams?: (Pick<DreamInput, "subject" | "budget"> & { updated_at: string })[] | null;
 };
 
 type Item = {
   queue_id: number;
   queued_at: string;
-  listing: DigestListing & { status: string; property_type: string | null };
+  listing: DigestListing & MarketHome;
 };
 
 type PageRow = { subscriber: Subscriber; items: Item[] };
@@ -31,15 +33,24 @@ function matches(user: Subscriber, home: Item["listing"]) {
     (user.filter_min_baths == null || (home.baths != null && home.baths >= user.filter_min_baths));
 }
 
-function message(user: Subscriber, items: Item[]) {
+function matchesDream(user: Subscriber, item: Item) {
+  if (user.newsletter_paused) return false;
+  return user.dreams?.some(dream => {
+    if (Date.parse(dream.updated_at) > Date.parse(item.queued_at)) return false;
+    const [match] = rankHomes(dream.subject, [item.listing], dream.budget ?? undefined);
+    return match && match.score >= 70;
+  });
+}
+
+function message(user: Subscriber, items: Item[], dream: boolean) {
   const zh = user.newsletter_locale === "zh";
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.aprilzhaohome.com";
   const unsubscribeUrl = `${siteUrl}/api/newsletter/unsubscribe?token=${encodeURIComponent(user.unsubscribe_token)}`;
   return {
     from: "April Zhao Realty <noreply@aprilzhaohome.com>",
     to: [user.email],
-    subject: zh ? `${items.length} 套新房源符合您的条件` : `${items.length} new listing${items.length !== 1 ? "s" : ""} in your cities`,
-    html: buildSubscriberDigestHtml(user, items.map(i => i.listing), siteUrl, zh, new Date(items.at(-1)!.queued_at)),
+    subject: zh ? `${items.length} 套新房源符合您的条件` : dream ? "New listings matching your alerts" : `${items.length} new listing${items.length !== 1 ? "s" : ""} in your cities`,
+    html: buildSubscriberDigestHtml(user, items.map(i => i.listing), siteUrl, zh, new Date(items.at(-1)!.queued_at), dream),
     headers: {
       "List-Unsubscribe": `<${unsubscribeUrl}>`,
       "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
@@ -64,13 +75,18 @@ export async function sendSubscriberDigests(db: ReturnType<typeof createAdminCli
     if (page.length === 0) break;
     const done: number[] = [];
     const batch = page.flatMap(({ subscriber, items }) => {
+      let dream = false;
       const selected = items.filter(item => {
+        if (matchesDream(subscriber, item)) {
+          dream = true;
+          return true;
+        }
         if (matches(subscriber, item.listing)) return true;
         done.push(item.queue_id);
         return false;
       });
       if (!selected.length) return [];
-      return [{ ids: selected.map(i => i.queue_id), email: message(subscriber, selected) }];
+      return [{ ids: selected.map(i => i.queue_id), email: message(subscriber, selected, dream) }];
     });
 
     if (batch.length) {

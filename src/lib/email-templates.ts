@@ -107,6 +107,7 @@ export function buildSubscriberDigestHtml(
   siteUrl: string,
   zh = false,
   listingDate = new Date(),
+  dream = false,
 ): string {
   const fmt = (n: number) => new Intl.NumberFormat("en-US").format(n);
   const today = listingDate.toLocaleDateString(zh ? "zh-CN" : "en-US", {
@@ -118,7 +119,7 @@ export function buildSubscriberDigestHtml(
   });
 
   const unsubscribeUrl = `${siteUrl}/api/newsletter/unsubscribe?token=${encodeURIComponent(recipient.unsubscribe_token)}${zh ? "&lang=zh" : ""}`;
-  const managePrefsUrl = `${siteUrl}${zh ? "/zh" : ""}/portal`;
+  const managePrefsUrl = `${siteUrl}${zh ? "/zh" : ""}/portal${dream ? "/similar" : ""}`;
 
   // Group by city for readability
   const byCity: Record<string, DigestListing[]> = {};
@@ -184,7 +185,7 @@ export function buildSubscriberDigestHtml(
     <tr>
       <td style="padding:32px 20px 24px;text-align:center;border-bottom:2px solid #d4a012;">
         <p style="font-size:11px;text-transform:uppercase;letter-spacing:3px;color:#d4a012;margin:0 0 8px 0;">April Zhao Realty</p>
-        <h1 style="font-size:24px;color:#1a1a1a;margin:0;font-weight:600;">${zh ? "您关注地区的新房源" : "New Listings in Your Cities"}</h1>
+        <h1 style="font-size:24px;color:#1a1a1a;margin:0;font-weight:600;">${dream ? (zh ? "符合您条件的新房源" : "New Listings Matching Your Alerts") : zh ? "您关注地区的新房源" : "New Listings in Your Cities"}</h1>
         <p style="font-size:13px;color:#999;margin:8px 0 0 0;">${today}</p>
       </td>
     </tr>
@@ -200,9 +201,9 @@ export function buildSubscriberDigestHtml(
     <tr>
       <td style="padding:28px 20px 24px;text-align:center;border-top:1px solid #e5e5e5;">
         <p style="font-size:12px;color:#666;margin:0 0 10px;">
-          <a href="${escapeHtml(unsubscribeUrl)}" style="color:#666;text-decoration:underline;">${zh ? "退订房源邮件" : "Unsubscribe from these emails"}</a>
+          <a href="${escapeHtml(unsubscribeUrl)}" style="color:#666;text-decoration:underline;">${zh ? "退订房源邮件" : "Unsubscribe from all listing alerts"}</a>
           &nbsp;·&nbsp;
-          <a href="${escapeHtml(managePrefsUrl)}" style="color:#666;text-decoration:underline;">${zh ? "修改订阅条件" : "Update city preferences"}</a>
+          <a href="${escapeHtml(managePrefsUrl)}" style="color:#666;text-decoration:underline;">${dream ? (zh ? "管理理想房屋" : "Manage dream homes") : zh ? "修改订阅条件" : "Update city preferences"}</a>
         </p>
         <p style="font-size:11px;color:#999;margin:0;">${zh ? "房源来源：Redfin · April Zhao Realty 发送" : "Scraped from Redfin · Sent by April Zhao Realty"}</p>
       </td>

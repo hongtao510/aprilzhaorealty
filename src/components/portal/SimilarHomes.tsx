@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
+import { usePathname } from "next/navigation";
+import DreamSaves from "./DreamSaves";
 import Image from "next/image";
 import { ArrowRight, MapPin, Search, X } from "lucide-react";
 import { useLanguage } from "@/components/LocalLink";
@@ -22,6 +24,7 @@ async function search(body: object, signal: AbortSignal) {
 }
 
 export default function SimilarHomes({ examples }: { examples: (HomeFacts & { image: string })[] }) {
+  const Container = usePathname().endsWith("/dream-home") ? "div" : "main";
   const { zh, t } = useLanguage();
   const [query, setQuery] = useState("");
   const [choices, setChoices] = useState<HomeFacts[]>([]);
@@ -107,7 +110,7 @@ export default function SimilarHomes({ examples }: { examples: (HomeFacts & { im
   }
 
   return (
-    <main className="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-12">
+    <Container className="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-12">
       <h1 className="font-serif text-4xl">{t("Find similar homes", "查找相似房源")}</h1>
       <div className="mb-7 mt-4 h-0.5 w-16 bg-[#d4a012]" />
       <form onSubmit={submit} className="space-y-4 border-b border-neutral-200 pb-6">
@@ -160,6 +163,14 @@ export default function SimilarHomes({ examples }: { examples: (HomeFacts & { im
           }}>{t("Edit details","编辑信息")}</button>}
         </p>}
       </form>
+      <DreamSaves subject={matches ? selected : undefined} budget={budget ? Number(budget) : null} open={home => {
+        const maximum = home.budget?.toString() ?? "";
+        reset();
+        setQuery(home.subject.address);
+        setSelected(home.subject);
+        setBudget(maximum);
+        void run(home.subject.address, home.subject, maximum);
+      }} />
       {!query && !selected && <section className="pt-8">
         <h2 className="mb-5 font-serif text-2xl">{t("Start with a home April helped buy or sell","从 April 经手的房屋开始")}</h2>
         <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
@@ -196,6 +207,6 @@ export default function SimilarHomes({ examples }: { examples: (HomeFacts & { im
           })}
         </div>
       </section>}
-    </main>
+    </Container>
   );
 }

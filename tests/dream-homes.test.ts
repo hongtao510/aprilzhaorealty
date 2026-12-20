@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rankHomes, references, type MarketHome } from "../src/lib/dream-homes";
+import { parseDream, rankHomes, references, type MarketHome } from "../src/lib/dream-homes";
 
 const now = Date.parse("2026-12-20T00:00Z");
 const target: MarketHome = {
@@ -30,4 +30,18 @@ test("closest ten homes win over more recently listed but dissimilar homes", () 
   const homes = Array.from({length:14},(_,i)=>({...target,id:String(i),address:(200+i)+" Park St",sqft:1800+i*60}));
   assert.deepEqual(rankHomes(target, homes.reverse(), undefined, now).map(r=>r.home.id),
     Array.from({length:10},(_,i)=>String(i)));
+});
+
+test("save input defaults to no alerts and retains only validated home facts", () => {
+  const subject = { ...target, property_type: "Single Family" };
+  const saved = parseDream({ subject, key: "ignored", user_id: "other" });
+  assert.ok(saved);
+  assert.equal(saved.alerts, false);
+  assert.equal(saved.key, "100 park st 94002");
+  assert.equal("redfin_url" in saved.subject, false);
+  assert.equal("user_id" in saved, false);
+  assert.equal(parseDream({ subject, alerts: "false" }), null);
+  assert.equal(parseDream({ subject, budget: -1 }), null);
+  assert.equal(parseDream({ subject: { ...subject, address: "Unknown" } }), null);
+  assert.equal(parseDream({ subject: { ...subject, sqft: 0 } }), null);
 });

@@ -35,6 +35,29 @@ export function words(s: string) {
 
 export const homeKey = (home: HomeFacts) => words(home.address + " " + (home.zip || home.city)).join(" ");
 
+export type DreamInput = { subject: HomeFacts; budget: number | null; alerts: boolean };
+export type SavedDream = DreamInput & { id: string };
+
+export function parseDream(input: unknown) {
+  if (!input || typeof input !== "object" || !("subject" in input)) return null;
+  const { subject: h, budget = null, alerts = false } = input as DreamInput;
+  if (!h || typeof h.address !== "string" || h.address.length > 180 || !/^\d{1,8}\s+\S+/.test(h.address.trim()) ||
+      typeof h.city !== "string" || !h.city.trim() || h.city.length > 80 ||
+      !(h.zip == null || (typeof h.zip === "string" && h.zip.length <= 12)) || !homeTypes.includes(h.property_type) ||
+      !Number.isSafeInteger(h.sqft) || h.sqft <= 0 || !Number.isSafeInteger(h.beds) || h.beds < 0 ||
+      !Number.isFinite(h.baths) || h.baths < 0 ||
+      ![h.latitude, h.longitude, h.lot_sqft, h.year_built].every(n => n == null || Number.isFinite(n)) ||
+      (budget !== null && (!Number.isSafeInteger(budget) || budget <= 0)) || typeof alerts !== "boolean") return null;
+
+  // Only persist the facts used by the matcher, never client-supplied IDs or URLs.
+  const subject: HomeFacts = {
+    address: h.address.trim(), city: h.city.trim(), zip: h.zip ?? null, property_type: h.property_type,
+    beds: h.beds, baths: h.baths, sqft: h.sqft, lot_sqft: h.lot_sqft ?? null,
+    year_built: h.year_built ?? null, latitude: h.latitude ?? null, longitude: h.longitude ?? null,
+  };
+  return { key: homeKey(subject), subject, budget, alerts };
+}
+
 export function references(query: string, rows: HomeFacts[]) {
   const terms = words(query);
   const found = new Map<string, HomeFacts>();
@@ -74,6 +97,5 @@ export function rankHomes(subject: HomeFacts, listings: MarketHome[], budget?: n
     score += h.lot_sqft && subject.lot_sqft ? 5 * Math.min(h.lot_sqft,subject.lot_sqft) / Math.max(h.lot_sqft,subject.lot_sqft) : 2.5;
     scored.push({ home: h, distance, score });
   }
-  return scored.sort((a,b) => b.score - a.score || a.home.id.localeCompare(b.home.id)).slice(0,10)
-    .map(({ home, distance }) => ({ home, distance }));
+  return scored.sort((a,b) => b.score - a.score || a.home.id.localeCompare(b.home.id)).slice(0,10);
 }

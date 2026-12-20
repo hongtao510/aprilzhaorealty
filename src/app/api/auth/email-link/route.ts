@@ -1,3 +1,4 @@
+import { parseDream } from "@/lib/dream-homes";
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { isEmailAddress } from "@/lib/email-address";
@@ -14,8 +15,8 @@ function reply(status: number, body: object = {}) {
 export async function POST(request: NextRequest) {
   if (!request.headers.get("content-type")?.startsWith("application/json")) return reply(415);
   const input = await request.json().catch(() => null);
-  if (!input || !["subscribe", "login", "preview", "confirm"].includes(input.action)) return reply(400);
-  const issuing = input.action === "subscribe" || input.action === "login";
+  if (!input || !["dream", "subscribe", "login", "preview", "confirm"].includes(input.action)) return reply(400);
+  const issuing = input.action === "dream" || input.action === "subscribe" || input.action === "login";
   try {
     if (!await checkRateLimit({
       scope: issuing ? "link-request" : "link-verify", identifier: requestClientIp(request),
@@ -28,6 +29,8 @@ export async function POST(request: NextRequest) {
       const fullName = typeof input.fullName === "string" ? input.fullName.trim() : "";
       const zh = input.locale === "zh";
       const subscribe = input.action === "subscribe";
+      const dream = input.action === "dream" ? parseDream(input.dream) : null;
+      if (input.action === "dream" && (!dream || input.consent !== true)) return reply(400);
       const prefs = subscribe ? parsePreferences(input.preferences) : null;
       if (!isEmailAddress(email)) return reply(400, { error: "invalid_email" });
       if (fullName.length > 100 ||
@@ -35,7 +38,7 @@ export async function POST(request: NextRequest) {
       if (!await checkRateLimit({ scope: "link-cooldown", identifier: email, maxRequests: 1, windowSeconds: 60 }) ||
         !await checkRateLimit({ scope: "link-email", identifier: email, maxRequests: 5, windowSeconds: 3600 })) return reply(429);
       if (!process.env.RESEND_API_KEY) return reply(503);
-      if (!subscribe) {
+      if (!subscribe && !dream) {
         const account = await admin.from("profiles").select("id").eq("email", email).maybeSingle();
         if (account.error) return reply(503);
         if (!account.data) return reply(200);
@@ -45,14 +48,14 @@ export async function POST(request: NextRequest) {
       const digest = tokenDigest(token);
       const saved = await admin.from("email_link_requests").insert({
         token_digest: digest, email, full_name: subscribe ? fullName || null : null,
-        preferences: prefs, locale: zh ? "zh" : "en",
+        preferences: prefs, dream, locale: zh ? "zh" : "en",
       });
       if (saved.error) return reply(503);
       const origin = process.env.NEXT_PUBLIC_SITE_URL || "https://www.aprilzhaohome.com";
       const resend = new Resend(process.env.RESEND_API_KEY);
       const sent = await resend.emails.send({
         from: "April Zhao Realty <noreply@aprilzhaohome.com>",
-        to: [email], ...emailLinkMessage(origin, token, prefs, zh),
+        to: [email], ...emailLinkMessage(origin, token, prefs, zh, !!dream),
       });
       if (sent.error || !sent.data?.id) {
         await admin.from("email_link_requests").delete().eq("token_digest", digest);
@@ -65,14 +68,16 @@ export async function POST(request: NextRequest) {
     if (typeof input.token !== "string" || !/^[a-f0-9]{64}$/.test(input.token)) return reply(410);
     const digest = tokenDigest(input.token);
     const now = new Date().toISOString();
-    const result = await admin.from("email_link_requests").select("email,preferences")
+    const result = await admin.from("email_link_requests").select("email,preferences,dream")
       .eq("token_digest", digest).gt("expires_at", now).maybeSingle();
     if (result.error) return reply(503);
     const pending = result.data;
     if (!pending) return reply(410);
     const prefs = parsePreferences(pending.preferences);
+    const dream = parseDream(pending.dream);
+    if (pending.dream && !dream) return reply(410);
     if (pending.preferences && !prefs) return reply(410);
-    if (input.action === "preview") return reply(200, { email: pending.email, preferences: prefs });
+    if (input.action === "preview") return reply(200, { email: pending.email, preferences: prefs, dream });
 
     // Only after the mailbox owner confirms, create or sign in the Supabase account.
     const link = await admin.auth.admin.generateLink({ type: "magiclink", email: pending.email });
@@ -90,7 +95,7 @@ export async function POST(request: NextRequest) {
       type: "email", token_hash: link.data.properties.hashed_token,
     });
     if (error || !data.session || !data.user || data.user.email?.toLowerCase() !== pending.email) return reply(503);
-    const finished = await admin.rpc("finish_email_link", {
+    const finished = await admin.rpc(dream ? "finish_dream_link" : "finish_email_link", {
       p_digest: digest, p_user: data.user.id, p_email: pending.email,
     });
     if (finished.error) return reply(503);
@@ -98,7 +103,7 @@ export async function POST(request: NextRequest) {
     const destinations: Record<string, string> = {
       admin: "/admin", portal: "/portal", paused: "/portal?status=paused", subscribed: "/portal/listings?welcome=1",
     };
-    const destination = destinations[finished.data];
+    const destination = dream && finished.data ? "/portal/similar?saved=" + encodeURIComponent(finished.data) : destinations[finished.data];
     if (!destination) return reply(503);
     const response = reply(200, { destination });
     for (const cookie of session.cookies.getAll()) response.cookies.set(cookie);

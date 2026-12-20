@@ -35,6 +35,7 @@ export default async function ListingsPage({ searchParams, zh = false }: { searc
     <div className="mx-auto max-w-7xl px-6 py-8 lg:px-8 lg:py-16">
       <h1 className="font-serif text-4xl sm:text-5xl">{city || t("Bay Area", "湾区")}{t(" properties", " 房源与成交")}</h1>
       <div className="mt-5 flex flex-wrap gap-x-6 gap-y-3 text-sm font-medium text-[#745415]">
+        <Link href="/dream-home" className="underline underline-offset-4">{t("Find similar homes", "查找相似房源")}</Link>
         <Link href="/signup" className="underline underline-offset-4">{t("Get listing alerts", "订阅每日房源")}</Link>
         <Link href="/contact?intent=sell" className="underline underline-offset-4">{t("Request a home valuation", "申请房屋估价")}</Link>
       </div>
